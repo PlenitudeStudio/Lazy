@@ -164,3 +164,31 @@ npm run build                # vérification de la compilation
 - La session est un cookie signé, valable 30 jours.
 - Pour changer le mot de passe administrateur : modifier `ADMIN_PASSWORD` dans les
   variables d'environnement Vercel, puis redéployer.
+
+---
+
+## 7. Dépannage
+
+**L'application affiche « Configuration à terminer »**
+Les variables d'environnement ne sont pas encore actives. Vérifiez dans Vercel
+(*Settings → Environment Variables*) que les 4 variables sont bien enregistrées, puis
+relancez une publication : *Deployments* → ⋯ sur la ligne du haut → **Redeploy**.
+
+**Vercel affiche « No Production Deployment »**
+Aucune publication n'a encore été créée. Elle se déclenche automatiquement à chaque
+modification envoyée sur la branche de production (indiquée sur cette même page), ou
+manuellement depuis *Deployments* → **Redeploy**.
+
+**« Réglages introuvables » ou « Base de données injoignable »**
+Le script `supabase/schema.sql` n'a pas été exécuté, ou les clés Supabase ne correspondent
+pas au bon projet. Relancez le script dans le *SQL Editor* de Supabase (il peut être
+exécuté plusieurs fois sans risque), puis vérifiez l'URL et la clé `service_role`.
+
+**Un salarié ne peut pas se connecter**
+Son code PIN n'a pas été défini : *Admin → Personnel → Modifier*, saisissez 4 chiffres et
+enregistrez. La mention « code à définir » signale les comptes concernés.
+
+**Le planning laisse des postes vides**
+Les causes sont listées sous le tableau, dans **Points de vigilance** : compétence
+manquante dans l'équipe, trop d'indisponibilités ce jour-là, ou contraintes de repos trop
+strictes (modifiables dans *Admin → Réglages*).
