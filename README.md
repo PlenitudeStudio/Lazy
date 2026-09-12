@@ -1,0 +1,166 @@
+# OMAX — Plannings & Stocks
+
+Application web de gestion des **plannings** et des **stocks** d'un établissement de
+restauration. Elle s'ouvre dans n'importe quel navigateur (téléphone, tablette,
+ordinateur), sans rien installer.
+
+- **Accès administrateur** (mot de passe unique) : tout modifier — personnel, horaires,
+  produits, fournisseurs, génération et publication des plannings.
+- **Accès salarié** (prénom + code à 4 chiffres) : déclarer ses indisponibilités, demander
+  des congés payés, consulter le planning et faire le suivi quotidien du stock.
+
+---
+
+## 1. Ce que fait l'application
+
+### Planning
+
+- Génération automatique de la semaine à partir des horaires d'ouverture, des besoins par
+  poste (salle / plancha / wrap), des compétences, des contrats (15, 25, 35, 39 h…), des
+  indisponibilités et des congés validés.
+- Une ligne par salarié (prénom + heures de contrat), une colonne par jour, une dernière
+  colonne **Écart** (heures planifiées − contrat) avec un **compteur cumulé** reporté de
+  semaine en semaine.
+- **Modification manuelle** de n'importe quelle case : les cases retouchées sont marquées
+  ✎ et conservées lors des générations suivantes.
+- Ouverture assurée par un binôme **salle + plancha**, fermeture également à deux : les
+  personnes en plus quittent le service plus tôt, de façon décalée (30 min d'écart).
+- Arrivée anticipée paramétrable par jour (9h30 le mercredi pour la livraison).
+- Jours de repos habituels par salarié, avec une case à cocher pour en tenir compte ou non.
+- Impression / export PDF via le bouton **Imprimer / PDF**.
+- Les plannings sont conservés **31 jours** (durée modifiable) puis supprimés
+  automatiquement.
+
+### Stocks
+
+- Base de produits avec fournisseur, catégorie, unité de suivi (kg, L, pièce…) et
+  conditionnement d'achat (ex. carton de 6 kg).
+- **Réception** de marchandise et **sortie** quotidienne en deux clics, en unité ou en
+  carton, avec historique horodaté et nominatif des mouvements.
+- **Seuil** par produit : « quantité minimale nécessaire entre deux livraisons ».
+- **Liste de commande** automatique : le jour de commande de chaque fournisseur,
+  l'application liste les produits sous leur seuil, arrondit au conditionnement et affiche
+  la date de livraison attendue. Liste copiable en un clic (pour WhatsApp, SMS ou email) et
+  imprimable en PDF.
+- **Inventaire** : l'administrateur peut recaler la quantité réellement présente.
+
+---
+
+## 2. Mise en ligne (30 minutes, gratuit)
+
+L'application a besoin de deux comptes gratuits : **Supabase** (la base de données SQL) et
+**Vercel** (l'hébergement). Aucune carte bancaire n'est demandée.
+
+### Étape 1 — Créer la base de données
+
+1. Aller sur [supabase.com](https://supabase.com) → **Start your project** → se connecter
+   avec GitHub ou une adresse email.
+2. **New project** : donnez-lui un nom (par exemple `omax`), choisissez une région
+   européenne (`Central EU (Frankfurt)`), et **notez le mot de passe** de la base.
+3. Une fois le projet créé (2 minutes), ouvrir **SQL Editor** dans le menu de gauche →
+   **New query**.
+4. Copier **tout** le contenu du fichier [`supabase/schema.sql`](supabase/schema.sql) de ce
+   dépôt, le coller dans l'éditeur, puis cliquer sur **Run**. Le message `Success` confirme
+   que les tables sont créées (horaires et besoins de la semaine déjà pré-remplis).
+
+### Étape 2 — Récupérer les clés
+
+Dans Supabase : **Project Settings** (roue dentée) → **API**. Deux informations à garder
+sous la main :
+
+| Information | Où la trouver |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | champ **Project URL** (`https://xxxx.supabase.co`) |
+| `SUPABASE_SERVICE_ROLE_KEY` | champ **service_role** (cliquer sur *Reveal*) |
+
+⚠️ La clé `service_role` est une clé d'administration : elle ne doit jamais être publiée
+ailleurs que dans les variables d'environnement de l'hébergeur.
+
+### Étape 3 — Déployer l'application
+
+1. Aller sur [vercel.com](https://vercel.com) → **Sign up** avec le compte GitHub qui
+   héberge ce dépôt.
+2. **Add New… → Project** → importer le dépôt `OMAX`.
+3. Avant de cliquer sur **Deploy**, ouvrir **Environment Variables** et ajouter :
+
+   | Nom | Valeur |
+   | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | l'URL notée à l'étape 2 |
+   | `SUPABASE_SERVICE_ROLE_KEY` | la clé `service_role` |
+   | `ADMIN_PASSWORD` | le mot de passe administrateur de votre choix |
+   | `SESSION_SECRET` | une longue suite de caractères au hasard (30 signes minimum) |
+
+4. **Deploy**. Au bout de 2 minutes, Vercel affiche l'adresse de l'application, du type
+   `https://omax.vercel.app`. C'est cette adresse à partager avec l'équipe : elle
+   fonctionne sur tous les navigateurs.
+
+💡 Sur téléphone, ouvrir l'adresse puis « Ajouter à l'écran d'accueil » : l'application
+s'ouvre alors comme une application classique.
+
+### Étape 4 — Premiers réglages
+
+1. Se connecter sur l'onglet **Administrateur** avec le mot de passe choisi.
+2. **Admin → Personnel** : ajouter chaque salarié (prénom, heures de contrat, compétences,
+   jours de repos habituels) et lui attribuer un **code à 4 chiffres**.
+3. **Admin → Horaires & besoins** : les horaires décrits ci-dessous sont déjà en place,
+   modifiez-les si besoin.
+4. **Admin → Fournisseurs** puis **Admin → Produits** : créer les fournisseurs (avec leurs
+   jours de commande et de livraison) puis les produits et leurs seuils.
+5. **Planning → Générer le planning**, ajuster les cases à la main si nécessaire, puis
+   **Publier**.
+
+---
+
+## 3. Horaires et besoins livrés par défaut
+
+| Jour | Midi | Soir |
+| --- | --- | --- |
+| Lundi → jeudi | 10h00–14h30 — salle + plancha | 17h45–22h30 — salle + plancha + wrap |
+| Mercredi | idem, avec une arrivée à 9h30 pour la livraison | idem |
+| Vendredi | 10h00–14h30 — salle + plancha | 17h45–23h30 — salle + plancha + wrap |
+| Samedi | 10h00–15h00 — salle + plancha + wrap | 17h45–23h30 — salle + plancha + wrap |
+| Dimanche | 10h00–14h30 — salle + plancha | 17h45–22h30 — salle + plancha |
+
+Tout est modifiable dans **Admin → Horaires & besoins**.
+
+## 4. Règles appliquées par le générateur
+
+Modifiables dans **Admin → Réglages** :
+
+- 2 jours de repos minimum par semaine, regroupés si possible ;
+- 6 jours travaillés consécutifs au maximum ;
+- coupures (midi + soir le même jour) autorisées, avec un plafond hebdomadaire ;
+- durée minimale d'un service : 3 h ;
+- 4 personnes maximum par service ;
+- repos de 11 h entre deux journées : **option désactivée par défaut** (à activer si vous
+  souhaitez interdire une fermeture à 23h30 suivie d'une ouverture à 10h) ;
+- conservation des plannings : 31 jours.
+
+Le générateur répartit d'abord les jours de repos (pour ne pas épuiser l'effectif en début
+de semaine), pourvoit les postes en commençant par les plus difficiles à couvrir, rééquilibre
+ensuite les heures entre les salariés en dépassement et ceux en dessous de leur contrat, puis
+ajuste les heures d'arrivée et de départ. Ce qui ne peut pas être satisfait est affiché sous
+le tableau dans **Points de vigilance** — rien n'est masqué.
+
+---
+
+## 5. Développement local
+
+```bash
+npm install
+cp .env.example .env.local   # puis renseigner les 4 variables
+npm run dev                  # http://localhost:3000
+npm test                     # tests de l'algorithme de planning et des commandes
+npm run build                # vérification de la compilation
+```
+
+## 6. Sécurité et données
+
+- Toutes les lectures et écritures passent par le serveur : la clé Supabase n'est jamais
+  exposée au navigateur.
+- Le RLS (Row Level Security) est activé sur toutes les tables, sans politique publique :
+  la base n'est pas accessible directement depuis l'extérieur.
+- Les codes PIN sont stockés hachés (scrypt), jamais en clair.
+- La session est un cookie signé, valable 30 jours.
+- Pour changer le mot de passe administrateur : modifier `ADMIN_PASSWORD` dans les
+  variables d'environnement Vercel, puis redéployer.

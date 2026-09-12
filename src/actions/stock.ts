@@ -1,0 +1,82 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { db, unwrap } from "@/lib/db";
+import { requireAdmin, requireSession } from "@/lib/auth";
+import { ActionState, num, str } from "@/lib/form";
+import { MovementKind, Product } from "@/lib/types";
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+async function applyMovement(
+  productId: string,
+  delta: number,
+  kind: MovementKind,
+  note: string | null,
+): Promise<ActionState> {
+  const session = await requireSession();
+  const product = unwrap(
+    await db().from("products").select("*").eq("id", productId).maybeSingle(),
+  ) as Product | null;
+  if (!product) return { error: "Produit introuvable." };
+
+  const resulting = round2(Math.max(0, product.quantity + delta));
+  const applied = round2(resulting - product.quantity);
+  if (applied === 0) return { error: "Aucune quantité à enregistrer." };
+
+  const { error: updateError } = await db()
+    .from("products")
+    .update({ quantity: resulting })
+    .eq("id", productId);
+  if (updateError) return { error: updateError.message };
+
+  const { error } = await db().from("stock_movements").insert({
+    product_id: productId,
+    employee_id: session.role === "employee" ? session.id : null,
+    author: session.name,
+    kind,
+    delta: applied,
+    resulting,
+    note,
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath("/stock");
+  revalidatePath("/commandes");
+  return {
+    message: `${product.name} : ${applied > 0 ? "+" : ""}${applied} ${product.unit} (stock ${resulting}).`,
+  };
+}
+
+/** Sortie de stock du quotidien. */
+export async function removeStock(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const quantity = num(form, "quantity");
+  if (quantity <= 0) return { error: "Saisissez une quantité positive." };
+  const packs = num(form, "pack_size", 1);
+  const multiplier = str(form, "mode") === "pack" ? Math.max(packs, 1) : 1;
+  return applyMovement(str(form, "product_id"), -quantity * multiplier, "sortie", str(form, "note") || null);
+}
+
+/** Réception de marchandise. */
+export async function addStock(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const quantity = num(form, "quantity");
+  if (quantity <= 0) return { error: "Saisissez une quantité positive." };
+  const packs = num(form, "pack_size", 1);
+  const multiplier = str(form, "mode") === "pack" ? Math.max(packs, 1) : 1;
+  return applyMovement(str(form, "product_id"), quantity * multiplier, "reception", str(form, "note") || null);
+}
+
+/** Correction d'inventaire : on saisit la quantité réellement présente. */
+export async function setStock(_prev: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const productId = str(form, "product_id");
+  const target = num(form, "quantity", -1);
+  if (target < 0) return { error: "Saisissez la quantité réellement en stock." };
+  const product = unwrap(
+    await db().from("products").select("*").eq("id", productId).maybeSingle(),
+  ) as Product | null;
+  if (!product) return { error: "Produit introuvable." };
+  return applyMovement(productId, round2(target - product.quantity), "inventaire", "Inventaire");
+}

@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import { buildOrderList, nextDayMatching, roundToPack } from "./orders";
+import { Product, Supplier } from "./types";
+
+function supplier(id: string, name: string, order: number[], delivery: number[]): Supplier {
+  return {
+    id,
+    name,
+    contact_name: null,
+    email: null,
+    phone: null,
+    order_days: order,
+    delivery_days: delivery,
+    note: null,
+    is_active: true,
+  };
+}
+
+function product(
+  id: string,
+  name: string,
+  supplier_id: string | null,
+  quantity: number,
+  min_quantity: number,
+  pack_size = 1,
+): Product {
+  return {
+    id,
+    name,
+    supplier_id,
+    category: null,
+    unit: "kg",
+    pack_size,
+    pack_label: "carton",
+    min_quantity,
+    quantity,
+    is_active: true,
+    sort_order: 0,
+  };
+}
+
+const METRO = supplier("m", "Metro", [5], [1]); // commande vendredi, livraison lundi
+const BOUCHER = supplier("b", "Boucherie", [2], [3]); // commande mardi, livraison mercredi
+
+describe("roundToPack", () => {
+  it("arrondit au conditionnement supérieur", () => {
+    expect(roundToPack(7, 6)).toEqual({ packs: 2, toOrder: 12 });
+    expect(roundToPack(6, 6)).toEqual({ packs: 1, toOrder: 6 });
+    expect(roundToPack(0.5, 1)).toEqual({ packs: 1, toOrder: 1 });
+  });
+
+  it("ne commande rien quand le stock est suffisant", () => {
+    expect(roundToPack(0, 6)).toEqual({ packs: 0, toOrder: 0 });
+    expect(roundToPack(-3, 6)).toEqual({ packs: 0, toOrder: 0 });
+  });
+});
+
+describe("nextDayMatching", () => {
+  it("trouve la prochaine livraison", () => {
+    // 2026-09-18 est un vendredi, prochaine livraison le lundi
+    expect(nextDayMatching("2026-09-18", [1])).toBe("2026-09-21");
+    expect(nextDayMatching("2026-09-18", [])).toBeNull();
+  });
+});
+
+describe("buildOrderList", () => {
+  const products = [
+    product("1", "Poulet", "m", 4, 10, 2),
+    product("2", "Pain", "m", 20, 15),
+    product("3", "Merguez", "b", 2, 8, 5),
+  ];
+
+  it("ne retient que les fournisseurs dont c'est le jour de commande", () => {
+    const vendredi = buildOrderList(products, [METRO, BOUCHER], "2026-09-18");
+    expect(vendredi).toHaveLength(1);
+    expect(vendredi[0].supplier.name).toBe("Metro");
+    expect(vendredi[0].nextDelivery).toBe("2026-09-21");
+  });
+
+  it("ne liste que les produits sous le seuil, arrondis au conditionnement", () => {
+    const vendredi = buildOrderList(products, [METRO, BOUCHER], "2026-09-18");
+    expect(vendredi[0].lines).toHaveLength(1);
+    expect(vendredi[0].lines[0].product.name).toBe("Poulet");
+    expect(vendredi[0].lines[0].missing).toBe(6);
+    expect(vendredi[0].lines[0].toOrder).toBe(6);
+    expect(vendredi[0].lines[0].packs).toBe(3);
+  });
+
+  it("peut lister tous les fournisseurs à la demande", () => {
+    const tout = buildOrderList(products, [METRO, BOUCHER], "2026-09-18", true);
+    expect(tout.map((o) => o.supplier.name)).toEqual(["Boucherie", "Metro"]);
+    expect(tout[0].lines[0].toOrder).toBe(10); // 6 manquants -> 2 cartons de 5
+  });
+
+  it("regroupe les produits sans fournisseur", () => {
+    const orphan = product("4", "Sel", null, 0, 3);
+    const tout = buildOrderList([...products, orphan], [METRO, BOUCHER], "2026-09-18", true);
+    const sans = tout.find((o) => o.supplier.name === "Sans fournisseur");
+    expect(sans?.lines).toHaveLength(1);
+  });
+
+  it("ignore les produits désactivés", () => {
+    const inactive = { ...product("5", "Ancien", "m", 0, 5), is_active: false };
+    const vendredi = buildOrderList([...products, inactive], [METRO], "2026-09-18");
+    expect(vendredi[0].lines.some((l) => l.product.name === "Ancien")).toBe(false);
+  });
+});
