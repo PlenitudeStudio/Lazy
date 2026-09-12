@@ -1,0 +1,94 @@
+/** Utilitaires de dates et d'heures (format "HH:MM", dates "YYYY-MM-DD"). */
+
+export function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(":").map((v) => parseInt(v, 10));
+  return h * 60 + (m || 0);
+}
+
+export function toHHMM(minutes: number): string {
+  const clamped = Math.max(0, Math.round(minutes));
+  const h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+export function durationHours(start: string, end: string): number {
+  return (toMinutes(end) - toMinutes(start)) / 60;
+}
+
+/** 7.5 -> "7h30", 8 -> "8h" */
+export function formatHours(hours: number): string {
+  const sign = hours < 0 ? "-" : "";
+  const total = Math.round(Math.abs(hours) * 60);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return m === 0 ? `${sign}${h}h` : `${sign}${h}h${String(m).padStart(2, "0")}`;
+}
+
+/** 7.5 -> "+7h30" (utilisé pour la colonne des écarts d'heures) */
+export function formatDelta(hours: number): string {
+  if (Math.abs(hours) < 0.01) return "0h";
+  return hours > 0 ? `+${formatHours(hours)}` : formatHours(hours);
+}
+
+export function parseDate(day: string): Date {
+  const [y, m, d] = day.split("-").map((v) => parseInt(v, 10));
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+export function formatDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+export function addDays(day: string, amount: number): string {
+  const date = parseDate(day);
+  date.setUTCDate(date.getUTCDate() + amount);
+  return formatDate(date);
+}
+
+/** 1 = lundi ... 7 = dimanche */
+export function isoWeekday(day: string): number {
+  const wd = parseDate(day).getUTCDay();
+  return wd === 0 ? 7 : wd;
+}
+
+/** Lundi de la semaine contenant `day`. */
+export function weekStartOf(day: string): string {
+  return addDays(day, -(isoWeekday(day) - 1));
+}
+
+export function weekDays(weekStart: string): string[] {
+  return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+}
+
+export function todayISO(): string {
+  const now = new Date();
+  return formatDate(
+    new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())),
+  );
+}
+
+const FR_MONTHS = [
+  "janvier", "février", "mars", "avril", "mai", "juin",
+  "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+];
+
+export function formatDayFr(day: string, withYear = false): string {
+  const d = parseDate(day);
+  const base = `${d.getUTCDate()} ${FR_MONTHS[d.getUTCMonth()]}`;
+  return withYear ? `${base} ${d.getUTCFullYear()}` : base;
+}
+
+export function formatDayShortFr(day: string): string {
+  const d = parseDate(day);
+  return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+export function isWithin(day: string, start: string, end: string): boolean {
+  return day >= start && day <= end;
+}
+
+/** Arrondi aux 15 minutes les plus proches. */
+export function roundQuarter(minutes: number): number {
+  return Math.round(minutes / 15) * 15;
+}
