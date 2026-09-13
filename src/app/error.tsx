@@ -19,11 +19,19 @@ export default function ErrorPage({
       <div className="card space-y-4">
         <h1 className="text-xl font-bold">Une erreur est survenue</h1>
         <p className="text-sm text-slate-600">
-          L&apos;application n&apos;a pas réussi à afficher cette page. Le plus souvent, la base
-          de données n&apos;a pas répondu : réessayer suffit.
+          L&apos;application n&apos;a pas réussi à afficher cette page. Cela arrive quand la page
+          est restée ouverte longtemps, ou quand la base de données a mis trop de temps à
+          répondre : recharger la page suffit presque toujours.
         </p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-primary" onClick={reset}>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => window.location.reload()}
+          >
+            Recharger la page
+          </button>
+          <button type="button" className="btn-ghost" onClick={reset}>
             Réessayer
           </button>
           <Link href="/planning" className="btn-ghost">
