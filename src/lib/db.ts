@@ -4,18 +4,31 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 let client: SupabaseClient | null = null;
 
 /**
- * Client Supabase côté serveur (clé service_role).
+ * Adresse du projet Supabase. `SUPABASE_URL` est lu à l'exécution : il suffit
+ * donc de le renseigner puis de republier. `NEXT_PUBLIC_SUPABASE_URL` reste
+ * accepté, mais sa valeur est figée au moment de la compilation.
+ */
+export function supabaseUrl(): string | undefined {
+  return process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+}
+
+export function supabaseKey(): string | undefined {
+  return process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+}
+
+/**
+ * Client Supabase côté serveur (clé secrète).
  * Cette clé ne doit jamais être exposée au navigateur : tous les accès à la
  * base passent par des Server Actions ou des composants serveur.
  */
 export function db(): SupabaseClient {
   if (client) return client;
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = supabaseUrl();
+  const key = supabaseKey();
   if (!url || !key) {
     throw new Error(
-      "Configuration manquante : renseignez NEXT_PUBLIC_SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY dans le fichier .env.local (voir README).",
+      "Configuration manquante : renseignez SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY dans les variables d'environnement (voir README).",
     );
   }
 
@@ -26,7 +39,39 @@ export function db(): SupabaseClient {
 }
 
 export function isConfigured(): boolean {
-  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+  return Boolean(supabaseUrl() && supabaseKey());
+}
+
+export type EnvStatus = { name: string; ok: boolean; hint: string };
+
+/**
+ * État des variables d'environnement, sans jamais divulguer leur contenu :
+ * sert à diagnostiquer une mise en ligne incomplète.
+ */
+export function envStatus(): EnvStatus[] {
+  const url = supabaseUrl();
+  return [
+    {
+      name: "SUPABASE_URL",
+      ok: Boolean(url),
+      hint: "adresse du projet, de la forme https://xxxx.supabase.co",
+    },
+    {
+      name: "SUPABASE_SERVICE_ROLE_KEY",
+      ok: Boolean(supabaseKey()),
+      hint: "clé secrète Supabase (sb_secret_… ou service_role)",
+    },
+    {
+      name: "ADMIN_PASSWORD",
+      ok: Boolean(process.env.ADMIN_PASSWORD),
+      hint: "mot de passe de l'accès administrateur",
+    },
+    {
+      name: "SESSION_SECRET",
+      ok: Boolean(process.env.SESSION_SECRET),
+      hint: "clé aléatoire qui signe les sessions",
+    },
+  ];
 }
 
 /** Lance une erreur lisible si Supabase renvoie une erreur. */

@@ -70,8 +70,8 @@ sous la main :
 
 | Information | Où la trouver |
 | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | champ **Project URL** (`https://xxxx.supabase.co`) |
-| `SUPABASE_SERVICE_ROLE_KEY` | champ **service_role** (cliquer sur *Reveal*) |
+| `SUPABASE_URL` | champ **Project URL** (`https://xxxx.supabase.co`), ou *Settings → Data API* |
+| `SUPABASE_SERVICE_ROLE_KEY` | la **clé secrète** : *Settings → API Keys* → section **Secret keys** → `sb_secret_…` (sur les anciens projets : `service_role`) |
 
 ⚠️ La clé `service_role` est une clé d'administration : elle ne doit jamais être publiée
 ailleurs que dans les variables d'environnement de l'hébergeur.
@@ -85,7 +85,7 @@ ailleurs que dans les variables d'environnement de l'hébergeur.
 
    | Nom | Valeur |
    | --- | --- |
-   | `NEXT_PUBLIC_SUPABASE_URL` | l'URL notée à l'étape 2 |
+   | `SUPABASE_URL` | l'URL notée à l'étape 2 |
    | `SUPABASE_SERVICE_ROLE_KEY` | la clé `service_role` |
    | `ADMIN_PASSWORD` | le mot de passe administrateur de votre choix |
    | `SESSION_SECRET` | une longue suite de caractères au hasard (30 signes minimum) |
@@ -170,9 +170,9 @@ npm run build                # vérification de la compilation
 ## 7. Dépannage
 
 **L'application affiche « Configuration à terminer »**
-Les variables d'environnement ne sont pas encore actives. Vérifiez dans Vercel
-(*Settings → Environment Variables*) que les 4 variables sont bien enregistrées, puis
-relancez une publication : *Deployments* → ⋯ sur la ligne du haut → **Redeploy**.
+Cet écran liste désormais l'état de chaque variable (✅ / ❌) : il indique précisément
+celle qui manque. Ajoutez-la dans Vercel (*Settings → Environment Variables*), puis
+republiez en **décochant « Use existing Build Cache »** : *Deployments* → ⋯ → **Redeploy**.
 
 **Vercel affiche « No Production Deployment »**
 Aucune publication n'a encore été créée. Elle se déclenche automatiquement à chaque

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { isConfigured } from "@/lib/db";
+import { envStatus, isConfigured } from "@/lib/db";
 import { listEmployees } from "@/lib/queries";
 import { loginAdmin, loginEmployee } from "@/actions/auth";
 import { LoginForm } from "./LoginForm";
@@ -11,25 +11,38 @@ export default async function LoginPage() {
   if (await getSession()) redirect("/planning");
 
   if (!isConfigured()) {
+    const status = envStatus();
     return (
       <main className="mx-auto max-w-lg p-6">
         <h1 className="mb-4 text-2xl font-bold">Configuration à terminer</h1>
-        <div className="card space-y-3 text-sm leading-relaxed">
+        <div className="card space-y-4 text-sm leading-relaxed">
           <p>L&apos;application n&apos;est pas encore reliée à sa base de données.</p>
-          <ol className="list-decimal space-y-1 pl-5">
-            <li>Créez un projet gratuit sur supabase.com</li>
-            <li>
-              Exécutez le script <code className="rounded bg-slate-100 px-1">supabase/schema.sql</code> dans
-              l&apos;éditeur SQL
-            </li>
-            <li>
-              Renseignez <code className="rounded bg-slate-100 px-1">NEXT_PUBLIC_SUPABASE_URL</code>,{" "}
-              <code className="rounded bg-slate-100 px-1">SUPABASE_SERVICE_ROLE_KEY</code>,{" "}
-              <code className="rounded bg-slate-100 px-1">ADMIN_PASSWORD</code> et{" "}
-              <code className="rounded bg-slate-100 px-1">SESSION_SECRET</code>
-            </li>
-          </ol>
-          <p className="text-slate-500">Le fichier README.md détaille chaque étape.</p>
+
+          <div>
+            <p className="mb-2 font-semibold">État des variables d&apos;environnement :</p>
+            <ul className="space-y-2">
+              {status.map((item) => (
+                <li key={item.name} className="flex gap-2">
+                  <span aria-hidden>{item.ok ? "✅" : "❌"}</span>
+                  <span>
+                    <code className="rounded bg-slate-100 px-1">{item.name}</code>
+                    <span className="ml-1 text-slate-500">
+                      {item.ok ? "renseignée" : `manquante — ${item.hint}`}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <p className="text-slate-500">
+            Ajoutez les variables manquantes chez votre hébergeur, puis republiez
+            l&apos;application <strong>sans réutiliser le cache de compilation</strong> : les
+            variables ne sont prises en compte qu&apos;au moment de la publication.
+          </p>
+          <p className="text-slate-500">
+            Le fichier README.md détaille chaque étape.
+          </p>
         </div>
       </main>
     );
