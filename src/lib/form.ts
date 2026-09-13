@@ -31,3 +31,13 @@ export function intList(form: FormData, key: string): number[] {
 }
 
 export type ActionState = { error?: string; message?: string } | null;
+
+/**
+ * Transforme une exception en message affichable dans le formulaire : sans
+ * cela, la moindre erreur serveur remplace la page par l'écran générique
+ * « Application error » de Next.js, sans explication pour l'utilisateur.
+ */
+export function failure(error: unknown): ActionState {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  return { error: message.trim() || "Une erreur est survenue, réessayez." };
+}

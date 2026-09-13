@@ -15,10 +15,30 @@ import {
 } from "./types";
 import { addDays, todayISO } from "./time";
 
+const DEFAULT_SETTINGS: Settings = {
+  id: 1,
+  restaurant_name: "Mon restaurant",
+  min_rest_days_per_week: 2,
+  max_consecutive_days: 6,
+  prefer_consecutive_rest: true,
+  enforce_rest_11h: false,
+  allow_split_shifts: true,
+  max_split_shifts_week: 6,
+  min_shift_hours: 3,
+  max_staff_per_service: 4,
+  retention_days: 31,
+};
+
+/**
+ * Réglages de l'établissement. Si la ligne n'existe pas encore (script SQL
+ * partiellement exécuté), on la recrée plutôt que de faire échouer la page.
+ */
 export async function getSettings(): Promise<Settings> {
   const data = unwrap(await db().from("settings").select("*").eq("id", 1).maybeSingle());
-  if (!data) throw new Error("Réglages introuvables : le script SQL a-t-il bien été exécuté ?");
-  return data as Settings;
+  if (data) return data as Settings;
+
+  const created = await db().from("settings").insert(DEFAULT_SETTINGS).select("*").maybeSingle();
+  return (created.data as Settings) ?? DEFAULT_SETTINGS;
 }
 
 export async function listEmployees(onlyActive = false): Promise<Employee[]> {
