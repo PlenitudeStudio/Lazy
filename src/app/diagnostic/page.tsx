@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { db, envStatus, isConfigured, supabaseUrl } from "@/lib/db";
+import { db, envStatus, isConfigured } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -39,8 +39,6 @@ async function checkTable(table: string): Promise<Check> {
 export default async function DiagnosticPage() {
   const env = envStatus();
   const configured = isConfigured();
-  const url = supabaseUrl();
-  const host = url ? url.replace(/^https?:\/\//, "").split(".")[0] : null;
   const checks = configured ? await Promise.all(TABLES.map(checkTable)) : [];
   const failed = checks.filter((c) => !c.ok);
 
@@ -66,9 +64,6 @@ export default async function DiagnosticPage() {
             </li>
           ))}
         </ul>
-        {host && (
-          <p className="mt-2 text-xs text-slate-500">Projet Supabase : {host}</p>
-        )}
       </section>
 
       <section className="card">
