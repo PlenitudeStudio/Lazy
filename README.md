@@ -26,6 +26,8 @@ ordinateur), sans rien installer.
 - **Duplication d'une semaine** : reprendre une semaine déjà établie comme base de travail,
   les horaires sont décalés aux bonnes dates.
 - **Publication** : tant qu'une semaine n'est pas publiée, les salariés ne la voient pas.
+  Une fois publiée, l'application prépare le message à envoyer à l'équipe (WhatsApp ou
+  copier-coller), avec le lien direct vers la semaine.
 - Ouverture assurée par un binôme **salle + plancha**, fermeture également à deux : les
   personnes en plus quittent le service plus tôt, de façon décalée (30 min d'écart).
 - Arrivée anticipée paramétrable par jour (9h30 le mercredi pour la livraison).

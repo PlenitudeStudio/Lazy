@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { getSession } from "@/lib/auth";
 import {
   getNeeds,
@@ -32,6 +33,7 @@ import {
   unpublishWeek,
 } from "@/actions/planning";
 import { CellEditor } from "./CellEditor";
+import { NotifyTeam } from "./NotifyTeam";
 import { WeekTools } from "./WeekTools";
 
 export const dynamic = "force-dynamic";
@@ -72,6 +74,16 @@ export default async function PlanningPage({
   const published = schedule?.status === "published";
   const visible = isAdmin || published;
   const shifts = visible ? allShifts : [];
+
+  const requestHeaders = await headers();
+  const host =
+    requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "";
+  const protocol = requestHeaders.get("x-forwarded-proto") ?? "https";
+  const shareMessage = host
+    ? `Bonjour à tous,\nLe planning de la semaine du ${formatDayShortFr(weekStart)} au ${formatDayShortFr(
+        addDays(weekStart, 6),
+      )} est en ligne :\n${protocol}://${host}/planning?semaine=${weekStart}\nBonne semaine !`
+    : "";
 
   const sourceWeeks = isAdmin
     ? (await listRecentSchedules())
@@ -205,6 +217,10 @@ export default async function PlanningPage({
             s&apos;affichera ici dès qu&apos;elle sera validée.
           </p>
         </div>
+      )}
+
+      {isAdmin && published && shareMessage && (
+        <NotifyTeam message={shareMessage} />
       )}
 
       {visible && (
