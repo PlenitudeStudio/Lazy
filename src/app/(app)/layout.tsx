@@ -15,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <StaleGuard />
       <header className="no-print border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <span className="text-lg font-black tracking-tight text-brand-700">OMAX</span>
+          <span className="text-lg font-black tracking-tight text-brand-700">Lazy Suzy</span>
           <div className="flex items-center gap-3">
             <span className="text-sm text-slate-500">
               {session.name}

@@ -120,9 +120,9 @@ async function notify(
   if (!key || !to) return;
 
   const body = {
-    from: process.env.ALERT_FROM || "OMAX <onboarding@resend.dev>",
+    from: process.env.ALERT_FROM || "Lazy Suzy <onboarding@resend.dev>",
     to: [to],
-    subject: `OMAX — incident technique (${context})`,
+    subject: `Lazy Suzy — incident technique (${context})`,
     text: [
       `Un incident technique est survenu dans l'application.`,
       ``,

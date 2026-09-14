@@ -59,7 +59,7 @@ export default async function LoginPage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-6">
       <header className="mb-6 text-center">
-        <h1 className="text-3xl font-black tracking-tight text-brand-700">OMAX</h1>
+        <h1 className="text-3xl font-black tracking-tight text-brand-700">Lazy Suzy</h1>
         <p className="mt-1 text-sm text-slate-500">Plannings &amp; stocks du restaurant</p>
       </header>
       {dbError && (

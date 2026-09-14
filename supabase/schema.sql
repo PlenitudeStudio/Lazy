@@ -1,5 +1,5 @@
 -- ===========================================================================
--- OMAX - Planning & Stocks
+-- Lazy Suzy - Planning & Stocks
 -- Schema PostgreSQL a executer dans Supabase (SQL Editor > New query > Run)
 -- Ce script est idempotent : vous pouvez le relancer sans risque.
 -- ===========================================================================

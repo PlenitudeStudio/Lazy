@@ -1,4 +1,4 @@
-# OMAX — Plannings & Stocks
+# Lazy Suzy — Plannings & Stocks
 
 Application web de gestion des **plannings** et des **stocks** d'un établissement de
 restauration. Elle s'ouvre dans n'importe quel navigateur (téléphone, tablette,
