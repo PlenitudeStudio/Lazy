@@ -3,21 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import { logIncident, reportFailure } from "@/lib/incidents";
+import { reportFailure } from "@/lib/incidents";
 import { ActionState, str } from "@/lib/form";
-
-/** Signale une erreur survenue à l'affichage d'une page. */
-export async function reportClientIncident(
-  path: string,
-  digest: string | undefined,
-  message: string,
-): Promise<void> {
-  await logIncident(
-    `page ${path || "inconnue"}`,
-    new Error(message || "Erreur d'affichage"),
-    digest ? `référence Next.js : ${digest}` : undefined,
-  );
-}
 
 export async function resolveIncident(_prev: ActionState, form: FormData): Promise<ActionState> {
   try {

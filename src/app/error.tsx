@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { reportClientIncident } from "@/actions/incidents";
 
 export default function ErrorPage({
   error,
@@ -12,13 +10,10 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const pathname = usePathname();
-
   useEffect(() => {
+    // l'incident est journalisé côté serveur, avec le message réel
     console.error(error);
-    // remonte l'incident à l'administrateur, sans bloquer l'affichage
-    reportClientIncident(pathname, error.digest, error.message).catch(() => {});
-  }, [error, pathname]);
+  }, [error]);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-6">

@@ -18,7 +18,7 @@ import {
 import { ActionState, str } from "@/lib/form";
 import { reportFailure } from "@/lib/incidents";
 import { Role, Service, Shift } from "@/lib/types";
-import { addDays, toHHMM, toMinutes, weekStartOf } from "@/lib/time";
+import { addDays, safeDay, toHHMM, toMinutes, weekStartOf } from "@/lib/time";
 
 async function ensureSchedule(weekStart: string): Promise<string> {
   const existing = await getSchedule(weekStart);
@@ -33,7 +33,7 @@ async function ensureSchedule(weekStart: string): Promise<string> {
 export async function generateWeek(_prev: ActionState, form: FormData): Promise<ActionState> {
   try {
     await requireAdmin();
-    const weekStart = weekStartOf(str(form, "week_start"));
+    const weekStart = weekStartOf(safeDay(str(form, "week_start")));
     const keepManual = form.get("keep_manual") !== null;
 
     const [settings, employees, templates, needs, leaves] = await Promise.all([
@@ -96,8 +96,8 @@ export async function generateWeek(_prev: ActionState, form: FormData): Promise<
 export async function duplicateWeek(_prev: ActionState, form: FormData): Promise<ActionState> {
   try {
     await requireAdmin();
-    const target = weekStartOf(str(form, "week_start"));
-    const source = weekStartOf(str(form, "source_week"));
+    const target = weekStartOf(safeDay(str(form, "week_start")));
+    const source = weekStartOf(safeDay(str(form, "source_week")));
     if (source === target) return { error: "Choisissez une autre semaine que celle affichée." };
 
     const sourceSchedule = await getSchedule(source);
@@ -151,9 +151,9 @@ export async function duplicateWeek(_prev: ActionState, form: FormData): Promise
 export async function saveCell(_prev: ActionState, form: FormData): Promise<ActionState> {
   try {
     await requireAdmin();
-    const weekStart = weekStartOf(str(form, "week_start"));
+    const weekStart = weekStartOf(safeDay(str(form, "week_start")));
     const employeeId = str(form, "employee_id");
-    const day = str(form, "day");
+    const day = safeDay(str(form, "day"), "");
     if (!employeeId || !day) return { error: "Case invalide." };
 
     const scheduleId = await ensureSchedule(weekStart);
@@ -208,7 +208,7 @@ export async function saveCell(_prev: ActionState, form: FormData): Promise<Acti
 export async function publishWeek(_prev: ActionState, form: FormData): Promise<ActionState> {
   try {
     await requireAdmin();
-    const weekStart = weekStartOf(str(form, "week_start"));
+    const weekStart = weekStartOf(safeDay(str(form, "week_start")));
     const schedule = await getSchedule(weekStart);
     if (!schedule) return { error: "Aucun planning à publier pour cette semaine." };
 
@@ -246,7 +246,7 @@ export async function publishWeek(_prev: ActionState, form: FormData): Promise<A
 export async function unpublishWeek(_prev: ActionState, form: FormData): Promise<ActionState> {
   try {
     await requireAdmin();
-    const weekStart = weekStartOf(str(form, "week_start"));
+    const weekStart = weekStartOf(safeDay(str(form, "week_start")));
     const schedule = await getSchedule(weekStart);
     if (!schedule) return { error: "Semaine introuvable." };
     const { error } = await db()
@@ -264,7 +264,7 @@ export async function unpublishWeek(_prev: ActionState, form: FormData): Promise
 export async function clearWeek(_prev: ActionState, form: FormData): Promise<ActionState> {
   try {
     await requireAdmin();
-    const weekStart = weekStartOf(str(form, "week_start"));
+    const weekStart = weekStartOf(safeDay(str(form, "week_start")));
     const schedule = await getSchedule(weekStart);
     if (!schedule) return { message: "Rien à effacer." };
     const { error } = await db().from("shifts").delete().eq("schedule_id", schedule.id);

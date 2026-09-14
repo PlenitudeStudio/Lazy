@@ -21,6 +21,7 @@ import {
   isoWeekday,
   todayISO,
   weekDays,
+  safeDay,
   weekStartOf,
 } from "@/lib/time";
 import { ROLE_LABEL, Service, Shift, WEEKDAY_LABEL } from "@/lib/types";
@@ -52,7 +53,7 @@ export default async function PlanningPage({
   const session = await getSession();
   const isAdmin = session?.role === "admin";
   const params = await searchParams;
-  const weekStart = weekStartOf(params.semaine || todayISO());
+  const weekStart = weekStartOf(safeDay(params.semaine));
   const days = weekDays(weekStart);
 
   const [settings, employees, templates, needs, schedule, leaves] =

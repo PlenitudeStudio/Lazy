@@ -1,6 +1,6 @@
 import { listProducts, listSuppliers } from "@/lib/queries";
 import { buildOrderList, orderToText } from "@/lib/orders";
-import { formatDayFr, isoWeekday, todayISO } from "@/lib/time";
+import { formatDayFr, isoWeekday, safeDay } from "@/lib/time";
 import { WEEKDAY_LABEL } from "@/lib/types";
 import { CopyButton, PrintButton } from "./CopyButton";
 
@@ -12,7 +12,7 @@ export default async function OrdersPage({
   searchParams: Promise<{ jour?: string; tous?: string }>;
 }) {
   const params = await searchParams;
-  const day = params.jour || todayISO();
+  const day = safeDay(params.jour);
   const all = params.tous === "1";
 
   const [products, suppliers] = await Promise.all([listProducts(), listSuppliers()]);

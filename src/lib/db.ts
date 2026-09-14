@@ -3,6 +3,46 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
 let client: SupabaseClient | null = null;
 
+const REQUEST_TIMEOUT_MS = 8000;
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Supabase se met en veille sur l'offre gratuite et la première requête peut
+ * échouer ou traîner. On borne donc chaque appel dans le temps, et on retente
+ * une fois les lectures — jamais les écritures, qui ne doivent pas être
+ * exécutées deux fois.
+ */
+async function resilientFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const retryable = method === "GET" || method === "HEAD";
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt <= (retryable ? 1 : 0); attempt++) {
+    const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+    const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+    try {
+      const response = await fetch(input, { ...init, signal });
+      if (retryable && response.status >= 500 && attempt === 0) {
+        await delay(300);
+        continue;
+      }
+      return response;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0 && retryable) {
+        await delay(300);
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  throw lastError;
+}
+
 /**
  * Adresse du projet Supabase. `SUPABASE_URL` est lu à l'exécution : il suffit
  * donc de le renseigner puis de republier. `NEXT_PUBLIC_SUPABASE_URL` reste
@@ -34,6 +74,7 @@ export function db(): SupabaseClient {
 
   client = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: resilientFetch },
   });
   return client;
 }

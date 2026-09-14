@@ -105,3 +105,14 @@ describe("buildOrderList", () => {
     expect(vendredi[0].lines.some((l) => l.product.name === "Ancien")).toBe(false);
   });
 });
+
+describe("safeDay", () => {
+  it("accepte une date valide et rejette le reste", async () => {
+    const { safeDay } = await import("./time");
+    expect(safeDay("2026-09-14")).toBe("2026-09-14");
+    expect(safeDay("nimportequoi", "2026-01-01")).toBe("2026-01-01");
+    expect(safeDay("", "2026-01-01")).toBe("2026-01-01");
+    expect(safeDay(undefined, "2026-01-01")).toBe("2026-01-01");
+    expect(safeDay("2026-13-45", "2026-01-01")).toBe("2026-01-01");
+  });
+});

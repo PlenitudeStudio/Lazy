@@ -68,6 +68,19 @@ export function todayISO(): string {
   );
 }
 
+/**
+ * Date issue d'une adresse ou d'un formulaire : une valeur absente ou
+ * fantaisiste ne doit pas faire échouer la page.
+ */
+export function safeDay(value: string | undefined | null, fallback?: string): string {
+  const backup = fallback ?? todayISO();
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return backup;
+  const parsed = parseDate(value);
+  if (Number.isNaN(parsed.getTime())) return backup;
+  // un mois 13 ou un 45e jour se reporteraient silencieusement sur une autre date
+  return formatDate(parsed) === value ? value : backup;
+}
+
 const FR_MONTHS = [
   "janvier", "février", "mars", "avril", "mai", "juin",
   "juillet", "août", "septembre", "octobre", "novembre", "décembre",

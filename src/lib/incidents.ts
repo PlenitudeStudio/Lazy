@@ -44,9 +44,21 @@ export async function logIncident(
   error: unknown,
   detail?: string,
 ): Promise<void> {
+  const written = await writeIncident(context, error, detail);
+  if (written) return;
+  // la base était peut-être momentanément injoignable : on retente une fois
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  await writeIncident(context, error, detail);
+}
+
+async function writeIncident(
+  context: string,
+  error: unknown,
+  detail?: string,
+): Promise<boolean> {
   try {
     const message = messageOf(error);
-    if (isExpected(message)) return;
+    if (isExpected(message)) return true;
 
     const fingerprint = createHash("sha1").update(`${context}|${message}`).digest("hex").slice(0, 16);
     const now = new Date().toISOString();
@@ -56,7 +68,7 @@ export async function logIncident(
       .select("*")
       .eq("fingerprint", fingerprint)
       .maybeSingle();
-    if (existing.error) return; // table absente : migration non appliquée
+    if (existing.error) return false; // table absente ou base injoignable
 
     const previous = existing.data as Incident | null;
     if (previous) {
@@ -71,10 +83,10 @@ export async function logIncident(
         .eq("id", previous.id);
       // on ne renotifie pas avant une heure
       const last = previous.notified_at ? Date.parse(previous.notified_at) : 0;
-      if (Date.now() - last < 60 * 60 * 1000) return;
+      if (Date.now() - last < 60 * 60 * 1000) return true;
       await notify(context, message, previous.occurrences + 1, detail);
       await db().from("incidents").update({ notified_at: now }).eq("id", previous.id);
-      return;
+      return true;
     }
 
     const created = await db()
@@ -86,8 +98,9 @@ export async function logIncident(
     if (created.data) {
       await db().from("incidents").update({ notified_at: now }).eq("id", (created.data as { id: string }).id);
     }
+    return !created.error;
   } catch {
-    // silencieux par conception
+    return false;
   }
 }
 
