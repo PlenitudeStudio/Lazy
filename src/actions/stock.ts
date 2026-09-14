@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { db, unwrap } from "@/lib/db";
 import { requireAdmin, requireSession } from "@/lib/auth";
-import { ActionState, num, str, failure } from "@/lib/form";
+import { ActionState, num, str } from "@/lib/form";
+import { reportFailure } from "@/lib/incidents";
 import { MovementKind, Product } from "@/lib/types";
 
 function round2(value: number): number {
@@ -59,7 +60,7 @@ export async function removeStock(_prev: ActionState, form: FormData): Promise<A
     const multiplier = str(form, "mode") === "pack" ? Math.max(packs, 1) : 1;
     return applyMovement(str(form, "product_id"), -quantity * multiplier, "sortie", str(form, "note") || null);
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "stock");
   }
 }
 
@@ -72,7 +73,7 @@ export async function addStock(_prev: ActionState, form: FormData): Promise<Acti
     const multiplier = str(form, "mode") === "pack" ? Math.max(packs, 1) : 1;
     return applyMovement(str(form, "product_id"), quantity * multiplier, "reception", str(form, "note") || null);
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "stock");
   }
 }
 
@@ -89,6 +90,6 @@ export async function setStock(_prev: ActionState, form: FormData): Promise<Acti
     if (!product) return { error: "Produit introuvable." };
     return applyMovement(productId, round2(target - product.quantity), "inventaire", "Inventaire");
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "stock");
   }
 }

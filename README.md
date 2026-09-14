@@ -23,6 +23,9 @@ ordinateur), sans rien installer.
   semaine en semaine.
 - **Modification manuelle** de n'importe quelle case : les cases retouchées sont marquées
   ✎ et conservées lors des générations suivantes.
+- **Duplication d'une semaine** : reprendre une semaine déjà établie comme base de travail,
+  les horaires sont décalés aux bonnes dates.
+- **Publication** : tant qu'une semaine n'est pas publiée, les salariés ne la voient pas.
 - Ouverture assurée par un binôme **salle + plancha**, fermeture également à deux : les
   personnes en plus quittent le service plus tôt, de façon décalée (30 min d'écart).
 - Arrivée anticipée paramétrable par jour (9h30 le mercredi pour la livraison).
@@ -43,6 +46,21 @@ ordinateur), sans rien installer.
   la date de livraison attendue. Liste copiable en un clic (pour WhatsApp, SMS ou email) et
   imprimable en PDF.
 - **Inventaire** : l'administrateur peut recaler la quantité réellement présente.
+
+### Indisponibilités et congés
+
+- Chaque salarié déclare ses indisponibilités (journée ou service) et demande ses congés.
+- **Récapitulatif des 4 prochaines semaines** avec le statut de chaque demande : le salarié
+  suit les siennes, l'administrateur voit celles de toute l'équipe.
+- Les congés ne bloquent le planning qu'une fois validés par l'administrateur.
+
+### Surveillance technique
+
+- Toute erreur rencontrée par l'application est enregistrée dans **Admin → Incidents**,
+  regroupée par type et comptée.
+- **Alerte par email** dès qu'un nouveau type d'incident apparaît, si les variables
+  `RESEND_API_KEY` et `ALERT_EMAIL` sont renseignées (compte gratuit sur resend.com,
+  au plus une alerte par heure et par type).
 
 ---
 
@@ -89,6 +107,9 @@ ailleurs que dans les variables d'environnement de l'hébergeur.
    | `SUPABASE_SERVICE_ROLE_KEY` | la clé `service_role` |
    | `ADMIN_PASSWORD` | le mot de passe administrateur de votre choix |
    | `SESSION_SECRET` | une longue suite de caractères au hasard (30 signes minimum) |
+
+   Deux variables facultatives activent les alertes par email en cas d'incident technique :
+   `RESEND_API_KEY` (clé d'API resend.com) et `ALERT_EMAIL` (votre adresse).
 
 4. **Deploy**. Au bout de 2 minutes, Vercel affiche l'adresse de l'application, du type
    `https://omax.vercel.app`. C'est cette adresse à partager avec l'équipe : elle
@@ -167,7 +188,17 @@ npm run build                # vérification de la compilation
 
 ---
 
-## 7. Dépannage
+## 7. Mises à jour de la base
+
+Les évolutions qui ajoutent des tables sont livrées dans `supabase/migrations/`. Pour les
+appliquer : ouvrir le **SQL Editor** de Supabase, coller le contenu du fichier, **Run**.
+Ces scripts sont relançables sans risque.
+
+| Fichier | Ce qu'il apporte |
+| --- | --- |
+| `002_incidents.sql` | journal des incidents techniques (Admin → Incidents) |
+
+## 8. Dépannage
 
 **L'application affiche « Configuration à terminer »**
 Cet écran liste désormais l'état de chaque variable (✅ / ❌) : il indique précisément

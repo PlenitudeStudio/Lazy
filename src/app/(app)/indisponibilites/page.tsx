@@ -1,8 +1,14 @@
 import { getSession } from "@/lib/auth";
-import { listAvailabilitiesFor, listEmployees, listLeavesFor } from "@/lib/queries";
+import {
+  listAvailabilities,
+  listAvailabilitiesFor,
+  listEmployees,
+  listLeaves,
+  listLeavesFor,
+} from "@/lib/queries";
 import { addAvailability, cancelLeave, deleteAvailability, requestLeave } from "@/actions/employee";
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
-import { formatDayFr, todayISO } from "@/lib/time";
+import { addDays, formatDayFr, formatDayShortFr, todayISO, weekStartOf } from "@/lib/time";
 import { Availability, LeaveRequest } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +50,50 @@ export default async function AvailabilityPage({
     listAvailabilitiesFor(employeeId),
     listLeavesFor(employeeId),
   ]);
+
+  // Récapitulatif des 4 prochaines semaines : l'admin voit toute l'équipe,
+  // un salarié ne voit que ses propres demandes.
+  const isAdmin = session?.role === "admin";
+  const firstWeek = weekStartOf(todayISO());
+  const horizon = addDays(firstWeek, 27);
+  const recapAvailabilities = isAdmin
+    ? await listAvailabilities(firstWeek, horizon)
+    : availabilities.filter((a) => a.day >= firstWeek && a.day <= horizon);
+  const recapLeaves = (isAdmin ? await listLeaves() : leaves).filter(
+    (l) => l.end_day >= firstWeek && l.start_day <= horizon,
+  );
+  const names = new Map(employees.map((e) => [e.id, e.first_name]));
+
+  const weeks = [0, 1, 2, 3].map((index) => {
+    const start = addDays(firstWeek, index * 7);
+    const end = addDays(start, 6);
+    const items = [
+      ...recapAvailabilities
+        .filter((a) => a.day >= start && a.day <= end)
+        .map((a) => ({
+          key: `a-${a.id}`,
+          who: names.get(a.employee_id) ?? "",
+          when: formatDayFr(a.day),
+          what: a.service ? `Indisponible le ${a.service}` : "Indisponible",
+          status: "auto" as const,
+          note: a.reason,
+        })),
+      ...recapLeaves
+        .filter((l) => l.end_day >= start && l.start_day <= end)
+        .map((l) => ({
+          key: `l-${l.id}`,
+          who: names.get(l.employee_id) ?? "",
+          when:
+            l.start_day === l.end_day
+              ? formatDayFr(l.start_day)
+              : `${formatDayFr(l.start_day)} → ${formatDayFr(l.end_day)}`,
+          what: "Congés payés",
+          status: l.status,
+          note: l.note,
+        })),
+    ].sort((a, b) => a.when.localeCompare(b.when));
+    return { start, end, items };
+  });
   const upcoming = availabilities.filter((a) => a.day >= todayISO());
   const name =
     session?.role === "employee"
@@ -80,6 +130,47 @@ export default async function AvailabilityPage({
           </button>
         </form>
       )}
+
+      <section className="card">
+        <h2 className="mb-1 font-semibold">Récapitulatif des 4 prochaines semaines</h2>
+        <p className="mb-3 text-xs text-slate-500">
+          {isAdmin
+            ? "Toutes les demandes de l'équipe. Les congés en attente ne bloquent pas encore le planning."
+            : "Vos indisponibilités sont prises en compte automatiquement ; les congés payés attendent la validation de la direction."}
+        </p>
+        <div className="space-y-3">
+          {weeks.map((week) => (
+            <div key={week.start}>
+              <h3 className="text-sm font-semibold text-slate-600">
+                Semaine du {formatDayShortFr(week.start)} au {formatDayShortFr(week.end)}
+              </h3>
+              <ul className="mt-1 divide-y divide-slate-100">
+                {week.items.map((item) => (
+                  <li key={item.key} className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm">
+                    <span>
+                      {item.who && <span className="font-medium">{item.who} — </span>}
+                      {item.when} · {item.what}
+                      {item.note && <span className="text-slate-500"> ({item.note})</span>}
+                    </span>
+                    <span
+                      className={`chip ${
+                        item.status === "auto"
+                          ? "bg-slate-100 text-slate-600"
+                          : STATUS_STYLE[item.status]
+                      }`}
+                    >
+                      {item.status === "auto" ? "Pris en compte" : STATUS_LABEL[item.status]}
+                    </span>
+                  </li>
+                ))}
+                {week.items.length === 0 && (
+                  <li className="py-1.5 text-sm text-slate-400">Rien à signaler.</li>
+                )}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section className="card">
         <h2 className="mb-3 font-semibold">Ajouter une indisponibilité</h2>

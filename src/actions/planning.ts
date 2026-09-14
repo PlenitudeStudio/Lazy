@@ -15,7 +15,8 @@ import {
   listShifts,
   purgeOldSchedules,
 } from "@/lib/queries";
-import { ActionState, str, failure } from "@/lib/form";
+import { ActionState, str } from "@/lib/form";
+import { reportFailure } from "@/lib/incidents";
 import { Role, Service, Shift } from "@/lib/types";
 import { addDays, toHHMM, toMinutes, weekStartOf } from "@/lib/time";
 
@@ -84,7 +85,65 @@ export async function generateWeek(_prev: ActionState, form: FormData): Promise<
           : "Planning généré.",
     };
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "planning");
+  }
+}
+
+/**
+ * Recopie une semaine déjà établie sur une autre : les horaires sont décalés
+ * du nombre de jours qui sépare les deux semaines.
+ */
+export async function duplicateWeek(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await requireAdmin();
+    const target = weekStartOf(str(form, "week_start"));
+    const source = weekStartOf(str(form, "source_week"));
+    if (source === target) return { error: "Choisissez une autre semaine que celle affichée." };
+
+    const sourceSchedule = await getSchedule(source);
+    if (!sourceSchedule) return { error: "Aucun planning enregistré pour la semaine choisie." };
+
+    const sourceShifts = await listShifts(sourceSchedule.id);
+    if (sourceShifts.length === 0) {
+      return { error: "La semaine choisie ne contient aucun horaire." };
+    }
+
+    const offset = Math.round(
+      (Date.parse(`${target}T00:00:00Z`) - Date.parse(`${source}T00:00:00Z`)) / 86400000,
+    );
+
+    const scheduleId = await ensureSchedule(target);
+    const { error: deleteError } = await db().from("shifts").delete().eq("schedule_id", scheduleId);
+    if (deleteError) return { error: deleteError.message };
+
+    const rows = sourceShifts.map((shift) => ({
+      schedule_id: scheduleId,
+      employee_id: shift.employee_id,
+      day: addDays(shift.day, offset),
+      service: shift.service,
+      role: shift.role,
+      start_time: shift.start_time,
+      end_time: shift.end_time,
+      is_opener: shift.is_opener,
+      is_closer: shift.is_closer,
+      is_manual: shift.is_manual,
+      note: shift.note,
+    }));
+
+    const { error } = await db().from("shifts").insert(rows);
+    if (error) return { error: error.message };
+
+    await db()
+      .from("schedules")
+      .update({ status: "draft", updated_at: new Date().toISOString() })
+      .eq("id", scheduleId);
+    revalidatePath("/planning");
+
+    return {
+      message: `${rows.length} horaires recopiés. Vérifiez les congés et indisponibilités de cette semaine avant de publier.`,
+    };
+  } catch (error) {
+    return reportFailure(error, "planning");
   }
 }
 
@@ -141,7 +200,7 @@ export async function saveCell(_prev: ActionState, form: FormData): Promise<Acti
     revalidatePath("/planning");
     return { message: rows.length > 0 ? "Case enregistrée." : "Case vidée." };
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "planning");
   }
 }
 
@@ -180,7 +239,7 @@ export async function publishWeek(_prev: ActionState, form: FormData): Promise<A
     revalidatePath("/planning");
     return { message: "Planning publié, compteurs d'heures mis à jour." };
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "planning");
   }
 }
 
@@ -198,7 +257,7 @@ export async function unpublishWeek(_prev: ActionState, form: FormData): Promise
     revalidatePath("/planning");
     return { message: "Planning repassé en brouillon." };
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "planning");
   }
 }
 
@@ -213,6 +272,6 @@ export async function clearWeek(_prev: ActionState, form: FormData): Promise<Act
     revalidatePath("/planning");
     return { message: "Semaine effacée." };
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "planning");
   }
 }

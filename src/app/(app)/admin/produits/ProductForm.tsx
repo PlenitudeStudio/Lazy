@@ -8,6 +8,7 @@ import { Product, Supplier } from "@/lib/types";
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
 const UNITS = ["kg", "g", "L", "cl", "pièce", "sachet", "boîte", "bouteille"];
+const PACKS = ["colis", "pièce", "carton", "caisse", "sachet", "bac", "palette"];
 
 export function ProductForm({
   product,
@@ -74,13 +75,17 @@ export function ProductForm({
             </datalist>
           </div>
           <div>
-            <label className="label">Conditionnement</label>
-            <input
-              name="pack_label"
-              className="field"
-              defaultValue={product?.pack_label ?? "carton"}
-              placeholder="carton, colis…"
-            />
+            <label className="label">Conditionnement livraison</label>
+            <select name="pack_label" className="field" defaultValue={product?.pack_label ?? "colis"}>
+              {(product && !PACKS.includes(product.pack_label)
+                ? [product.pack_label, ...PACKS]
+                : PACKS
+              ).map((pack) => (
+                <option key={pack} value={pack}>
+                  {pack}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <label className="label">Contenu du conditionnement</label>

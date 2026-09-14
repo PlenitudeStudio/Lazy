@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { hashPin, requireAdmin } from "@/lib/auth";
-import { ActionState, bool, int, intList, list, num, str, failure } from "@/lib/form";
+import { ActionState, bool, int, intList, list, num, str } from "@/lib/form";
+import { reportFailure } from "@/lib/incidents";
 import { Role, Service, Skill, SKILLS } from "@/lib/types";
 import { toHHMM, toMinutes } from "@/lib/time";
 
@@ -41,7 +42,7 @@ export async function saveEmployee(_prev: ActionState, form: FormData): Promise<
     revalidatePath("/planning");
     return { message: id ? "Salarié mis à jour." : "Salarié ajouté." };
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "admin");
   }
 }
 
@@ -54,7 +55,7 @@ export async function deleteEmployee(_prev: ActionState, form: FormData): Promis
     revalidatePath("/planning");
     return { message: "Salarié supprimé." };
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "admin");
   }
 }
 
@@ -87,7 +88,7 @@ export async function saveSupplier(_prev: ActionState, form: FormData): Promise<
     revalidatePath("/commandes");
     return { message: id ? "Fournisseur mis à jour." : "Fournisseur ajouté." };
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "admin");
   }
 }
 
@@ -99,7 +100,7 @@ export async function deleteSupplier(_prev: ActionState, form: FormData): Promis
     revalidatePath("/admin/fournisseurs");
     return { message: "Fournisseur supprimé (ses produits sont conservés)." };
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "admin");
   }
 }
 
@@ -135,7 +136,7 @@ export async function saveProduct(_prev: ActionState, form: FormData): Promise<A
     revalidatePath("/commandes");
     return { message: id ? "Produit mis à jour." : "Produit ajouté." };
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "admin");
   }
 }
 
@@ -148,7 +149,7 @@ export async function deleteProduct(_prev: ActionState, form: FormData): Promise
     revalidatePath("/stock");
     return { message: "Produit supprimé." };
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "admin");
   }
 }
 
@@ -168,7 +169,7 @@ export async function decideLeave(_prev: ActionState, form: FormData): Promise<A
     revalidatePath("/planning");
     return { message: status === "approved" ? "Congé validé." : "Demande refusée." };
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "admin");
   }
 }
 
@@ -195,7 +196,7 @@ export async function saveSettings(_prev: ActionState, form: FormData): Promise<
     revalidatePath("/admin/reglages");
     return { message: "Réglages enregistrés." };
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "admin");
   }
 }
 
@@ -263,6 +264,6 @@ export async function saveDayTemplates(_prev: ActionState, form: FormData): Prom
     revalidatePath("/planning");
     return { message: "Horaires et besoins enregistrés." };
   } catch (error) {
-    return failure(error);
+    return reportFailure(error, "admin");
   }
 }

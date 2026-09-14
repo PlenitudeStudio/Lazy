@@ -8,14 +8,18 @@ type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 export function WeekTools({
   weekStart,
   published,
+  sourceWeeks,
   generateWeek,
+  duplicateWeek,
   publishWeek,
   unpublishWeek,
   clearWeek,
 }: {
   weekStart: string;
   published: boolean;
+  sourceWeeks: { value: string; label: string }[];
   generateWeek: Action;
+  duplicateWeek: Action;
   publishWeek: Action;
   unpublishWeek: Action;
   clearWeek: Action;
@@ -27,6 +31,25 @@ export function WeekTools({
         <input type="hidden" name="keep_manual" value="1" />
         <SubmitButton className="btn-primary">Générer le planning</SubmitButton>
       </ActionForm>
+
+      {sourceWeeks.length > 0 && (
+        <ActionForm action={duplicateWeek} className="flex flex-wrap items-center gap-2">
+          <input type="hidden" name="week_start" value={weekStart} />
+          <select name="source_week" className="field w-auto py-2 text-sm" defaultValue={sourceWeeks[0].value}>
+            {sourceWeeks.map((week) => (
+              <option key={week.value} value={week.value}>
+                {week.label}
+              </option>
+            ))}
+          </select>
+          <SubmitButton
+            className="btn-ghost"
+            confirm="Recopier cette semaine ? Les horaires actuellement affichés seront remplacés."
+          >
+            Dupliquer
+          </SubmitButton>
+        </ActionForm>
+      )}
 
       <ActionForm action={published ? unpublishWeek : publishWeek}>
         <input type="hidden" name="week_start" value={weekStart} />

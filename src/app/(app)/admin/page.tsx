@@ -18,6 +18,7 @@ export default async function AdminHome() {
     { href: "/admin/produits", title: "Produits", value: `${products.filter((p) => p.is_active).length} suivis` },
     { href: "/admin/fournisseurs", title: "Fournisseurs", value: `${suppliers.length} enregistrés` },
     { href: "/admin/shifts", title: "Horaires & besoins", value: "services par jour" },
+    { href: "/admin/incidents", title: "Incidents techniques", value: "journal et alertes" },
     { href: "/admin/reglages", title: "Réglages", value: "règles de planning" },
   ];
 
