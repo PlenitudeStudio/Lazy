@@ -59,11 +59,14 @@ export default async function StockPage() {
         <ul className="divide-y divide-slate-100 text-sm">
           {movements.map((movement) => (
             <li key={movement.id} className="flex items-center justify-between gap-3 py-2">
-              <div>
+              <div className="min-w-0">
                 <span className="font-medium">{names.get(movement.product_id) ?? "Produit supprimé"}</span>
                 <span className="ml-2 text-slate-500">
                   {KIND_LABEL[movement.kind]} · {movement.author ?? "—"}
                 </span>
+                {movement.note && (
+                  <span className="block text-xs text-slate-400">{movement.note}</span>
+                )}
               </div>
               <div className="text-right">
                 <div

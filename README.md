@@ -49,6 +49,20 @@ ordinateur), sans rien installer.
   imprimable en PDF.
 - **Inventaire** : l'administrateur peut recaler la quantité réellement présente.
 
+### Production
+
+- **Admin → Production** : les recettes du restaurant, avec la quantité de chaque produit
+  consommée à une réalisation (ex. sauce barbecue = 3 base barbecue + 0,1 L Jack Daniel's
+  + 0,035 L extrait de café).
+- **Production → Préparer une journée** : n'importe quel salarié coche les recettes à faire
+  (par défaut pour le lendemain), ajuste le nombre de fois, puis valide.
+- **Production → Production à réaliser** : la cuisine coche ce qui a été fait et valide ;
+  les ingrédients sont alors retirés du stock, multipliés par le nombre de réalisations,
+  et chaque mouvement est tracé au nom de la personne connectée.
+- Si un ingrédient manque, la production est quand même enregistrée (elle a bien eu lieu) :
+  le stock descend à zéro et l'écart est signalé pour être recalé par un inventaire.
+- Les journées de production sont conservées deux mois.
+
 ### Indisponibilités et congés
 
 - Chaque salarié déclare ses indisponibilités (journée ou service) et demande ses congés.
@@ -199,6 +213,7 @@ Ces scripts sont relançables sans risque.
 | Fichier | Ce qu'il apporte |
 | --- | --- |
 | `002_incidents.sql` | journal des incidents techniques (Admin → Incidents) |
+| `003_production.sql` | recettes et production (Admin → Production, onglet Production) |
 
 ## 8. Dépannage
 

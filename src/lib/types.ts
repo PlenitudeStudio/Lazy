@@ -163,3 +163,37 @@ export type StockMovement = {
 export type SessionUser =
   | { role: "admin"; name: string }
   | { role: "employee"; id: string; name: string };
+
+export type Recipe = {
+  id: string;
+  name: string;
+  category: string | null;
+  note: string | null;
+  is_active: boolean;
+  sort_order: number;
+};
+
+export type RecipeItem = {
+  id: string;
+  recipe_id: string;
+  product_id: string;
+  quantity: number;
+};
+
+export type ProductionPlan = {
+  id: string;
+  day: string;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ProductionItem = {
+  id: string;
+  plan_id: string;
+  recipe_id: string;
+  times: number;
+  status: "todo" | "done";
+  done_by: string | null;
+  done_at: string | null;
+};

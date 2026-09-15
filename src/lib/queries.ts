@@ -6,6 +6,10 @@ import {
   Employee,
   LeaveRequest,
   Product,
+  ProductionItem,
+  ProductionPlan,
+  Recipe,
+  RecipeItem,
   RoleNeed,
   Schedule,
   Settings,
@@ -144,4 +148,45 @@ export async function purgeOldSchedules(retentionDays: number): Promise<void> {
   const limit = addDays(todayISO(), -Math.max(1, retentionDays));
   const { error } = await db().from("schedules").delete().lt("week_start", limit);
   if (error) throw new Error(error.message);
+}
+
+// --- Recettes et production -------------------------------------------------
+
+export async function listRecipes(onlyActive = false): Promise<Recipe[]> {
+  let query = db().from("recipes").select("*").order("sort_order").order("name");
+  if (onlyActive) query = query.eq("is_active", true);
+  return (unwrap(await query) ?? []) as Recipe[];
+}
+
+export async function listRecipeItems(): Promise<RecipeItem[]> {
+  return (unwrap(await db().from("recipe_items").select("*")) ?? []) as RecipeItem[];
+}
+
+export async function getProductionPlan(day: string): Promise<ProductionPlan | null> {
+  return (unwrap(
+    await db().from("production_plans").select("*").eq("day", day).maybeSingle(),
+  )) as ProductionPlan | null;
+}
+
+/** Journées de production encore ouvertes, de la plus ancienne à la plus récente. */
+export async function listProductionPlans(): Promise<ProductionPlan[]> {
+  return (unwrap(
+    await db()
+      .from("production_plans")
+      .select("*")
+      .gte("day", addDays(todayISO(), -14))
+      .order("day"),
+  ) ?? []) as ProductionPlan[];
+}
+
+export async function listProductionItems(planIds: string[]): Promise<ProductionItem[]> {
+  if (planIds.length === 0) return [];
+  return (unwrap(
+    await db().from("production_items").select("*").in("plan_id", planIds),
+  ) ?? []) as ProductionItem[];
+}
+
+/** Les journées de production sont conservées deux mois. */
+export async function purgeOldProductionPlans(): Promise<void> {
+  await db().from("production_plans").delete().lt("day", addDays(todayISO(), -60));
 }

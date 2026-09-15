@@ -1,0 +1,254 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { db, unwrap } from "@/lib/db";
+import { requireAdmin, requireSession } from "@/lib/auth";
+import { ActionState, bool, int, list, num, str } from "@/lib/form";
+import { reportFailure } from "@/lib/incidents";
+import { computeConsumption } from "@/lib/production";
+import {
+  getProductionPlan,
+  listProductionItems,
+  listProducts,
+  listRecipeItems,
+  listRecipes,
+  purgeOldProductionPlans,
+} from "@/lib/queries";
+import { ProductionItem, ProductionPlan } from "@/lib/types";
+import { safeDay } from "@/lib/time";
+
+// --- Recettes (administration) ---------------------------------------------
+
+export async function saveRecipe(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await requireAdmin();
+    const id = str(form, "id");
+    const name = str(form, "name");
+    if (!name) return { error: "Le nom de la recette est obligatoire." };
+
+    const payload = {
+      name,
+      category: str(form, "category") || null,
+      note: str(form, "note") || null,
+      is_active: bool(form, "is_active"),
+      sort_order: int(form, "sort_order", 0),
+    };
+
+    const recipeId = id
+      ? ((await db().from("recipes").update(payload).eq("id", id).select("id").maybeSingle()).data as
+          | { id: string }
+          | null
+        )?.id ?? id
+      : (unwrap(await db().from("recipes").insert(payload).select("id").single()) as { id: string }).id;
+
+    // les ingrédients sont réenregistrés en bloc : plus simple et sans écart
+    const productIds = list(form, "ingredient_product");
+    const quantities = list(form, "ingredient_quantity");
+    const rows: { recipe_id: string; product_id: string; quantity: number }[] = [];
+    productIds.forEach((productId, index) => {
+      const quantity = Number.parseFloat((quantities[index] ?? "").replace(",", "."));
+      if (!productId || !Number.isFinite(quantity) || quantity <= 0) return;
+      if (rows.some((row) => row.product_id === productId)) return;
+      rows.push({ recipe_id: recipeId, product_id: productId, quantity });
+    });
+
+    const { error: deleteError } = await db().from("recipe_items").delete().eq("recipe_id", recipeId);
+    if (deleteError) return { error: deleteError.message };
+    if (rows.length > 0) {
+      const { error } = await db().from("recipe_items").insert(rows);
+      if (error) return { error: error.message };
+    }
+
+    revalidatePath("/admin/production");
+    revalidatePath("/production");
+    return {
+      message:
+        rows.length > 0
+          ? `Recette enregistrée avec ${rows.length} ingrédient(s).`
+          : "Recette enregistrée, sans ingrédient : le stock ne bougera pas.",
+    };
+  } catch (error) {
+    return reportFailure(error, "production");
+  }
+}
+
+export async function deleteRecipe(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await requireAdmin();
+    const { error } = await db().from("recipes").delete().eq("id", str(form, "id"));
+    if (error) return { error: error.message };
+    revalidatePath("/admin/production");
+    revalidatePath("/production");
+    return { message: "Recette supprimée." };
+  } catch (error) {
+    return reportFailure(error, "production");
+  }
+}
+
+// --- Journée de production --------------------------------------------------
+
+/** Enregistre les recettes à préparer pour une journée. */
+export async function savePlan(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const session = await requireSession();
+    const day = safeDay(str(form, "day"), "");
+    if (!day) return { error: "Choisissez la journée concernée." };
+
+    const selected = list(form, "recipe")
+      .map((recipeId) => ({
+        recipe_id: recipeId,
+        times: Math.max(0.25, num(form, `times_${recipeId}`, 1)),
+      }))
+      .filter((entry) => entry.recipe_id);
+
+    let plan = await getProductionPlan(day);
+    if (!plan) {
+      if (selected.length === 0) return { error: "Cochez au moins une recette." };
+      plan = unwrap(
+        await db()
+          .from("production_plans")
+          .insert({ day, created_by: session.name })
+          .select("*")
+          .single(),
+      ) as ProductionPlan;
+    }
+
+    const existing = await listProductionItems([plan.id]);
+    const done = existing.filter((item) => item.status === "done");
+
+    // on ne touche jamais à ce qui a déjà été réalisé
+    const { error: deleteError } = await db()
+      .from("production_items")
+      .delete()
+      .eq("plan_id", plan.id)
+      .eq("status", "todo");
+    if (deleteError) return { error: deleteError.message };
+
+    const rows = selected
+      .filter((entry) => !done.some((item) => item.recipe_id === entry.recipe_id))
+      .map((entry) => ({ plan_id: plan.id, recipe_id: entry.recipe_id, times: entry.times }));
+
+    if (rows.length > 0) {
+      const { error } = await db().from("production_items").insert(rows);
+      if (error) return { error: error.message };
+    }
+
+    await db()
+      .from("production_plans")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", plan.id);
+    await purgeOldProductionPlans();
+
+    revalidatePath("/production");
+    revalidatePath("/production/a-realiser");
+    return {
+      message:
+        rows.length > 0
+          ? `${rows.length} recette(s) à réaliser le ${day}. Retrouvez-les dans « Production à réaliser ».`
+          : "Liste mise à jour.",
+    };
+  } catch (error) {
+    return reportFailure(error, "production");
+  }
+}
+
+/** Retire une recette prévue mais pas encore réalisée. */
+export async function removePlanItem(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await requireSession();
+    const { error } = await db()
+      .from("production_items")
+      .delete()
+      .eq("id", str(form, "id"))
+      .eq("status", "todo");
+    if (error) return { error: error.message };
+    revalidatePath("/production");
+    revalidatePath("/production/a-realiser");
+    return { message: "Recette retirée de la liste." };
+  } catch (error) {
+    return reportFailure(error, "production");
+  }
+}
+
+/**
+ * Enregistre ce qui a réellement été produit : les ingrédients sont retirés du
+ * stock et chaque mouvement est tracé.
+ */
+export async function markProduced(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const session = await requireSession();
+    const itemIds = list(form, "item");
+    if (itemIds.length === 0) return { error: "Cochez les recettes réalisées." };
+
+    const planIds = list(form, "plan_id");
+    const items = (await listProductionItems(planIds)).filter(
+      (item) => itemIds.includes(item.id) && item.status === "todo",
+    );
+    if (items.length === 0) return { error: "Ces recettes ont déjà été enregistrées." };
+
+    const [recipes, recipeItems, products] = await Promise.all([
+      listRecipes(),
+      listRecipeItems(),
+      listProducts(),
+    ]);
+
+    const effect = computeConsumption(
+      items.map((item: ProductionItem) => ({ recipe_id: item.recipe_id, times: item.times })),
+      recipes,
+      recipeItems,
+      products,
+    );
+
+    for (const line of effect.lines) {
+      if (line.applied <= 0) continue;
+      const { error } = await db()
+        .from("products")
+        .update({ quantity: line.resulting })
+        .eq("id", line.product_id);
+      if (error) return { error: error.message };
+
+      const names = items
+        .map((item) => recipes.find((recipe) => recipe.id === item.recipe_id)?.name)
+        .filter(Boolean)
+        .join(", ");
+      await db().from("stock_movements").insert({
+        product_id: line.product_id,
+        employee_id: session.role === "employee" ? session.id : null,
+        author: session.name,
+        kind: "sortie",
+        delta: -line.applied,
+        resulting: line.resulting,
+        note: `Production : ${names}`.slice(0, 200),
+      });
+    }
+
+    const { error } = await db()
+      .from("production_items")
+      .update({ status: "done", done_by: session.name, done_at: new Date().toISOString() })
+      .in(
+        "id",
+        items.map((item) => item.id),
+      );
+    if (error) return { error: error.message };
+
+    revalidatePath("/production");
+    revalidatePath("/production/a-realiser");
+    revalidatePath("/stock");
+    revalidatePath("/commandes");
+
+    const parts = [`${items.length} recette(s) enregistrée(s), stock mis à jour.`];
+    if (effect.shortages.length > 0) {
+      parts.push(
+        `Stock insuffisant pour : ${effect.shortages
+          .map((line) => `${line.name} (il manquait ${line.missing} ${line.unit})`)
+          .join(", ")}. Ces produits sont désormais à zéro : pensez à les recaler par un inventaire.`,
+      );
+    }
+    if (effect.emptyRecipes.length > 0) {
+      parts.push(`Sans ingrédient renseigné : ${effect.emptyRecipes.join(", ")}.`);
+    }
+    return { message: parts.join(" ") };
+  } catch (error) {
+    return reportFailure(error, "production");
+  }
+}

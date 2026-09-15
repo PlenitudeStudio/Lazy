@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { listEmployees, listLeaves, listProducts, listSuppliers } from "@/lib/queries";
+import { listEmployees, listLeaves, listProducts, listRecipes, listSuppliers } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminHome() {
-  const [employees, products, suppliers, leaves] = await Promise.all([
+  const [employees, products, suppliers, leaves, recipes] = await Promise.all([
     listEmployees(),
     listProducts(),
     listSuppliers(),
     listLeaves(),
+    listRecipes(),
   ]);
   const pending = leaves.filter((l) => l.status === "pending").length;
 
@@ -16,6 +17,7 @@ export default async function AdminHome() {
     { href: "/admin/personnel", title: "Personnel", value: `${employees.filter((e) => e.is_active).length} actifs` },
     { href: "/admin/conges", title: "Demandes de congés", value: pending > 0 ? `${pending} en attente` : "à jour" },
     { href: "/admin/produits", title: "Produits", value: `${products.filter((p) => p.is_active).length} suivis` },
+    { href: "/admin/production", title: "Production", value: `${recipes.length} recettes` },
     { href: "/admin/fournisseurs", title: "Fournisseurs", value: `${suppliers.length} enregistrés` },
     { href: "/admin/shifts", title: "Horaires & besoins", value: "services par jour" },
     { href: "/admin/incidents", title: "Incidents techniques", value: "journal et alertes" },

@@ -7,6 +7,7 @@ import { SessionUser } from "@/lib/types";
 const LINKS = [
   { href: "/planning", label: "Planning", icon: "🗓", admin: false },
   { href: "/indisponibilites", label: "Mes dispos", icon: "🙋", admin: false },
+  { href: "/production", label: "Production", icon: "🍳", admin: false },
   { href: "/stock", label: "Stock", icon: "📦", admin: false },
   { href: "/commandes", label: "Commandes", icon: "🧾", admin: false },
   { href: "/admin", label: "Admin", icon: "⚙️", admin: true },
@@ -25,7 +26,7 @@ export function Nav({ user }: { user: SessionUser }) {
             <Link
               key={link.href}
               href={link.href}
-              className={`flex flex-1 flex-col items-center gap-0.5 px-2 py-2.5 text-[11px] font-semibold sm:flex-row sm:justify-center sm:gap-2 sm:text-sm ${
+              className={`flex flex-1 flex-col items-center gap-0.5 px-1 py-2.5 text-[10px] font-semibold sm:flex-row sm:justify-center sm:gap-2 sm:px-2 sm:text-sm ${
                 active ? "text-brand-600" : "text-slate-500 hover:text-slate-800"
               }`}
             >
