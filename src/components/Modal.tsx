@@ -23,7 +23,30 @@ export function Modal({
       if (event.key === "Escape") setOpen(false);
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+
+    // Sans cela, faire défiler la fenêtre fait glisser la page qui est derrière
+    // (comportement par défaut des navigateurs mobiles).
+    const { body } = document;
+    const scrollY = window.scrollY;
+    const previous = {
+      position: body.style.position,
+      top: body.style.top,
+      width: body.style.width,
+      overflow: body.style.overflow,
+    };
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.width = "100%";
+    body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      body.style.position = previous.position;
+      body.style.top = previous.top;
+      body.style.width = previous.width;
+      body.style.overflow = previous.overflow;
+      window.scrollTo(0, scrollY);
+    };
   }, [open]);
 
   return (
@@ -33,14 +56,14 @@ export function Modal({
       </button>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex touch-none items-end justify-center overscroll-contain bg-slate-900/40 p-0 sm:items-center sm:p-4"
           onMouseDown={(event) => {
             if (!ref.current?.contains(event.target as Node)) setOpen(false);
           }}
         >
           <div
             ref={ref}
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
+            className="max-h-[90vh] w-full max-w-lg touch-pan-y overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-5 pb-8 shadow-xl sm:rounded-2xl"
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-bold">{title}</h2>
