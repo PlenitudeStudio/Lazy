@@ -64,6 +64,9 @@ ordinateur), sans rien installer.
 - **Production → Production à réaliser** : la cuisine coche ce qui a été fait et valide ;
   les ingrédients sont alors retirés du stock, multipliés par le nombre de réalisations,
   et chaque mouvement est tracé au nom de la personne connectée.
+- Le bouton **Modifier la liste** permet, tant qu'une recette n'a pas été réalisée, de
+  changer son nombre de fois, de la retirer, d'en ajouter d'autres ou de supprimer toute
+  la journée. Ce qui a déjà été réalisé n'est jamais modifiable.
 - Si un ingrédient manque, la production est quand même enregistrée (elle a bien eu lieu) :
   le stock descend à zéro et l'écart est signalé pour être recalé par un inventaire.
 - Les journées de production sont conservées deux mois.

@@ -6,7 +6,7 @@ import {
   listRecipeItems,
   listRecipes,
 } from "@/lib/queries";
-import { markProduced, removePlanItem } from "@/actions/production";
+import { clearPlanDay, markProduced, removePlanItem, updatePlanItem } from "@/actions/production";
 import { formatDayFr, isoWeekday, todayISO } from "@/lib/time";
 import { WEEKDAY_LABEL } from "@/lib/types";
 import { ProduceForm, TodoItem } from "./ProduceForm";
@@ -96,9 +96,12 @@ export default async function ProductionTodoPage() {
 
           <ProduceForm
             planId={plan.id}
+            day={plan.day}
             items={todo}
             markProduced={markProduced}
             removePlanItem={removePlanItem}
+            updatePlanItem={updatePlanItem}
+            clearPlanDay={clearPlanDay}
           />
 
           {done.length > 0 && (

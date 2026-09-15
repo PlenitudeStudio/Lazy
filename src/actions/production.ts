@@ -152,6 +152,58 @@ export async function savePlan(_prev: ActionState, form: FormData): Promise<Acti
   }
 }
 
+/** Change le nombre de fois qu'une recette prévue doit être réalisée. */
+export async function updatePlanItem(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await requireSession();
+    const times = Math.max(0.25, num(form, "times", 1));
+    const { data, error } = await db()
+      .from("production_items")
+      .update({ times })
+      .eq("id", str(form, "id"))
+      .eq("status", "todo")
+      .select("id");
+    if (error) return { error: error.message };
+    if ((data ?? []).length === 0) {
+      return { error: "Cette recette a déjà été réalisée : elle ne peut plus être modifiée." };
+    }
+    revalidatePath("/production");
+    revalidatePath("/production/a-realiser");
+    return { message: `Quantité mise à jour (× ${times}).` };
+  } catch (error) {
+    return reportFailure(error, "production");
+  }
+}
+
+/** Supprime tout ce qui reste à faire pour une journée. */
+export async function clearPlanDay(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await requireSession();
+    const planId = str(form, "plan_id");
+    if (!planId) return { error: "Journée introuvable." };
+
+    const { data, error } = await db()
+      .from("production_items")
+      .delete()
+      .eq("plan_id", planId)
+      .eq("status", "todo")
+      .select("id");
+    if (error) return { error: error.message };
+
+    // la journée disparaît si plus rien n'y figure
+    const remaining = await listProductionItems([planId]);
+    if (remaining.length === 0) {
+      await db().from("production_plans").delete().eq("id", planId);
+    }
+
+    revalidatePath("/production");
+    revalidatePath("/production/a-realiser");
+    return { message: `${(data ?? []).length} recette(s) retirée(s) de la journée.` };
+  } catch (error) {
+    return reportFailure(error, "production");
+  }
+}
+
 /** Retire une recette prévue mais pas encore réalisée. */
 export async function removePlanItem(_prev: ActionState, form: FormData): Promise<ActionState> {
   try {
