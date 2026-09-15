@@ -77,6 +77,72 @@ export async function addStock(_prev: ActionState, form: FormData): Promise<Acti
   }
 }
 
+/**
+ * Inventaire complet : pour chaque produit saisi, le stock est remplacé par la
+ * quantité réellement comptée et l'écart est tracé.
+ */
+export async function saveInventory(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const session = await requireSession();
+    const products = (unwrap(await db().from("products").select("*").eq("is_active", true)) ??
+      []) as Product[];
+
+    const note = str(form, "note") || "Inventaire";
+    let counted = 0;
+    let gaps = 0;
+    const details: string[] = [];
+
+    for (const product of products) {
+      const raw = str(form, `qty_${product.id}`);
+      if (raw === "") continue;
+      const target = Number.parseFloat(raw.replace(",", "."));
+      if (!Number.isFinite(target) || target < 0) continue;
+
+      counted += 1;
+      const resulting = round2(target);
+      const delta = round2(resulting - product.quantity);
+      if (delta === 0) continue;
+
+      gaps += 1;
+      details.push(
+        `${product.name} ${delta > 0 ? "+" : ""}${delta} ${product.unit}`,
+      );
+
+      const { error } = await db()
+        .from("products")
+        .update({ quantity: resulting })
+        .eq("id", product.id);
+      if (error) return { error: error.message };
+
+      const { error: movementError } = await db().from("stock_movements").insert({
+        product_id: product.id,
+        employee_id: session.role === "employee" ? session.id : null,
+        author: session.name,
+        kind: "inventaire",
+        delta,
+        resulting,
+        note,
+      });
+      if (movementError) return { error: movementError.message };
+    }
+
+    if (counted === 0) return { error: "Aucune quantité saisie." };
+
+    revalidatePath("/stock");
+    revalidatePath("/stock/inventaire");
+    revalidatePath("/commandes");
+
+    return {
+      message:
+        gaps === 0
+          ? `Inventaire enregistré : ${counted} produit(s) comptés, aucun écart.`
+          : `Inventaire enregistré : ${counted} produit(s) comptés, ${gaps} écart(s) — ${details.join(", ")}.`,
+    };
+  } catch (error) {
+    return reportFailure(error, "stock");
+  }
+}
+
 /** Correction d'inventaire : on saisit la quantité réellement présente. */
 export async function setStock(_prev: ActionState, form: FormData): Promise<ActionState> {
   try {

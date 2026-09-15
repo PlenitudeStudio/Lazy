@@ -47,7 +47,12 @@ ordinateur), sans rien installer.
   l'application liste les produits sous leur seuil, arrondit au conditionnement et affiche
   la date de livraison attendue. Liste copiable en un clic (pour WhatsApp, SMS ou email) et
   imprimable en PDF.
-- **Inventaire** : l'administrateur peut recaler la quantité réellement présente.
+- **Inventaire** (Stock → Inventaire) : saisie des quantités réellement comptées, avec
+  l'écart affiché en direct et un récapitulatif à la validation. Les produits laissés vides
+  ne sont pas modifiés, et chaque écart est tracé au nom de la personne connectée.
+- **Catégories** gérées depuis Admin → Produits : liste déroulante sur les fiches, ajout
+  d'une catégorie à la volée, renommage répercuté sur toutes les fiches, et détection des
+  doublons d'écriture (« Boissons », « boisson », « BOISSONS ») avec regroupement en un clic.
 
 ### Production
 
@@ -214,6 +219,7 @@ Ces scripts sont relançables sans risque.
 | --- | --- |
 | `002_incidents.sql` | journal des incidents techniques (Admin → Incidents) |
 | `003_production.sql` | recettes et production (Admin → Production, onglet Production) |
+| `004_categories.sql` | liste des catégories de produits (Admin → Produits) |
 
 ## 8. Dépannage
 

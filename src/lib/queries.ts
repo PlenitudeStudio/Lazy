@@ -18,6 +18,7 @@ import {
   Supplier,
 } from "./types";
 import { addDays, todayISO } from "./time";
+import { ProductCategory } from "./categories";
 
 const DEFAULT_SETTINGS: Settings = {
   id: 1,
@@ -189,4 +190,14 @@ export async function listProductionItems(planIds: string[]): Promise<Production
 /** Les journées de production sont conservées deux mois. */
 export async function purgeOldProductionPlans(): Promise<void> {
   await db().from("production_plans").delete().lt("day", addDays(todayISO(), -60));
+}
+
+export async function listProductCategories(): Promise<ProductCategory[]> {
+  const result = await db()
+    .from("product_categories")
+    .select("*")
+    .order("sort_order")
+    .order("name");
+  if (result.error) return []; // migration 004 non appliquée
+  return (result.data ?? []) as ProductCategory[];
 }

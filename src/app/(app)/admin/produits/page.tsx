@@ -1,4 +1,13 @@
-import { listProducts, listSuppliers } from "@/lib/queries";
+import { listProductCategories, listProducts, listSuppliers } from "@/lib/queries";
+import { auditCategories } from "@/lib/categories";
+import {
+  addCategory,
+  deleteCategory,
+  importCategories,
+  mergeCategories,
+  renameCategory,
+} from "@/actions/categories";
+import { CategoryManager } from "./CategoryManager";
 import { deleteProduct, saveProduct } from "@/actions/admin";
 import { setStock } from "@/actions/stock";
 import { ProductForm } from "./ProductForm";
@@ -6,8 +15,14 @@ import { ProductForm } from "./ProductForm";
 export const dynamic = "force-dynamic";
 
 export default async function ProductsPage() {
-  const [products, suppliers] = await Promise.all([listProducts(), listSuppliers()]);
+  const [products, suppliers, categories] = await Promise.all([
+    listProducts(),
+    listSuppliers(),
+    listProductCategories(),
+  ]);
   const names = new Map(suppliers.map((s) => [s.id, s.name]));
+  const audit = auditCategories(products, categories);
+  const categoryNames = audit.usage.map((item) => item.name);
 
   return (
     <div className="space-y-4">
@@ -19,6 +34,7 @@ export default async function ProductsPage() {
           </p>
         </div>
         <ProductForm
+          categories={categoryNames}
           suppliers={suppliers.filter((s) => s.is_active)}
           saveProduct={saveProduct}
           deleteProduct={deleteProduct}
@@ -27,6 +43,16 @@ export default async function ProductsPage() {
           buttonClassName="btn-primary"
         />
       </div>
+
+      <CategoryManager
+        categories={categories}
+        audit={audit}
+        addCategory={addCategory}
+        renameCategory={renameCategory}
+        deleteCategory={deleteCategory}
+        mergeCategories={mergeCategories}
+        importCategories={importCategories}
+      />
 
       <div className="card">
         <div className="table-wrap">
@@ -72,6 +98,7 @@ export default async function ProductsPage() {
                   <td className="py-2 text-right">
                     <ProductForm
                       product={product}
+                      categories={categoryNames}
                       suppliers={suppliers.filter((s) => s.is_active)}
                       saveProduct={saveProduct}
                       deleteProduct={deleteProduct}

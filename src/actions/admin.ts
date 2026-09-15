@@ -6,6 +6,7 @@ import { hashPin, requireAdmin } from "@/lib/auth";
 import { ActionState, bool, int, intList, list, num, str } from "@/lib/form";
 import { reportFailure } from "@/lib/incidents";
 import { Role, Service, Skill, SKILLS } from "@/lib/types";
+import { cleanCategoryName } from "@/lib/categories";
 import { toHHMM, toMinutes } from "@/lib/time";
 
 // --- Personnel --------------------------------------------------------------
@@ -113,10 +114,21 @@ export async function saveProduct(_prev: ActionState, form: FormData): Promise<A
     const name = str(form, "name");
     if (!name) return { error: "Le nom du produit est obligatoire." };
 
+    // la catégorie vient de la liste, ou d'une saisie libre pour en créer une
+    const chosen = str(form, "category");
+    const category =
+      chosen === "__new__" ? cleanCategoryName(str(form, "category_new")) : chosen;
+    if (chosen === "__new__" && category) {
+      const { error } = await db().from("product_categories").insert({ name: category });
+      if (error && error.code !== "23505" && error.code !== "42P01") {
+        return { error: error.message };
+      }
+    }
+
     const payload = {
       name,
       supplier_id: str(form, "supplier_id") || null,
-      category: str(form, "category") || null,
+      category: category || null,
       unit: str(form, "unit", "piece") || "piece",
       pack_size: Math.max(0.01, num(form, "pack_size", 1)),
       pack_label: str(form, "pack_label", "carton") || "carton",

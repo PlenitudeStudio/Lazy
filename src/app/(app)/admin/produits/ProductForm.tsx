@@ -2,6 +2,7 @@
 
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
 import { Modal } from "@/components/Modal";
+import { CategoryPicker } from "@/components/CategoryPicker";
 import { ActionState } from "@/lib/form";
 import { Product, Supplier } from "@/lib/types";
 
@@ -12,6 +13,7 @@ const PACKS = ["colis", "pièce", "carton", "caisse", "sachet", "bac", "palette"
 
 export function ProductForm({
   product,
+  categories,
   suppliers,
   saveProduct,
   deleteProduct,
@@ -20,6 +22,7 @@ export function ProductForm({
   buttonClassName,
 }: {
   product?: Product;
+  categories: string[];
   suppliers: Supplier[];
   saveProduct: Action;
   deleteProduct: Action;
@@ -53,15 +56,7 @@ export function ProductForm({
               ))}
             </select>
           </div>
-          <div>
-            <label className="label">Catégorie</label>
-            <input
-              name="category"
-              className="field"
-              defaultValue={product?.category ?? ""}
-              placeholder="Viande, boisson…"
-            />
-          </div>
+          <CategoryPicker categories={categories} value={product?.category ?? null} />
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">

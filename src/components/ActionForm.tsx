@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { ActionState } from "@/lib/form";
 
@@ -64,6 +64,11 @@ export function ActionForm({
   );
 }
 
+/**
+ * Bouton d'envoi. Avec `confirm`, la confirmation se fait en deux temps dans la
+ * page : les fenêtres de confirmation du navigateur annulent l'envoi du
+ * formulaire sur certains mobiles, le bouton restait alors sans effet.
+ */
 export function SubmitButton({
   children,
   className = "btn-primary",
@@ -74,16 +79,39 @@ export function SubmitButton({
   confirm?: string;
 }) {
   const { pending } = useFormStatus();
+  const [armed, setArmed] = useState(false);
+
+  useEffect(() => {
+    if (!armed || pending) return;
+    const timer = setTimeout(() => setArmed(false), 8000);
+    return () => clearTimeout(timer);
+  }, [armed, pending]);
+
+  if (!confirm) {
+    return (
+      <button type="submit" className={className} disabled={pending}>
+        {pending ? "…" : children}
+      </button>
+    );
+  }
+
+  if (!armed) {
+    return (
+      <button type="button" className={className} onClick={() => setArmed(true)}>
+        {children}
+      </button>
+    );
+  }
+
   return (
-    <button
-      type="submit"
-      className={className}
-      disabled={pending}
-      onClick={(event) => {
-        if (confirm && !window.confirm(confirm)) event.preventDefault();
-      }}
-    >
-      {pending ? "…" : children}
-    </button>
+    <span className="flex flex-wrap items-center gap-2">
+      <span className="w-full text-xs text-slate-600 sm:w-auto">{confirm}</span>
+      <button type="submit" className="btn-danger" disabled={pending}>
+        {pending ? "…" : "Confirmer"}
+      </button>
+      <button type="button" className="btn-ghost" onClick={() => setArmed(false)} disabled={pending}>
+        Annuler
+      </button>
+    </span>
   );
 }
