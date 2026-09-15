@@ -1,33 +1,45 @@
 import Link from "next/link";
 import { db, envStatus, isConfigured } from "@/lib/db";
+import { getSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-const TABLES = [
-  "settings",
-  "employees",
-  "availabilities",
-  "leave_requests",
-  "day_templates",
-  "role_needs",
-  "schedules",
-  "shifts",
-  "suppliers",
-  "products",
-  "stock_movements",
+/** `since` renvoie à la migration qui crée la table, pour savoir quoi exécuter. */
+const TABLES: { name: string; since?: string }[] = [
+  { name: "settings" },
+  { name: "employees" },
+  { name: "availabilities" },
+  { name: "leave_requests" },
+  { name: "day_templates" },
+  { name: "role_needs" },
+  { name: "schedules" },
+  { name: "shifts" },
+  { name: "suppliers" },
+  { name: "products" },
+  { name: "stock_movements" },
+  { name: "incidents", since: "002_incidents.sql" },
+  { name: "recipes", since: "003_production.sql" },
+  { name: "recipe_items", since: "003_production.sql" },
+  { name: "production_plans", since: "003_production.sql" },
+  { name: "production_items", since: "003_production.sql" },
+  { name: "product_categories", since: "004_categories.sql" },
 ];
 
-type Check = { table: string; ok: boolean; detail: string };
+type Check = { table: string; ok: boolean; detail: string; since?: string };
 
-async function checkTable(table: string): Promise<Check> {
+async function checkTable(
+  entry: { name: string; since?: string },
+  detailed: boolean,
+): Promise<Check> {
+  const base = { table: entry.name, since: entry.since };
   try {
     const { count, error } = await db()
-      .from(table)
+      .from(entry.name)
       .select("*", { count: "exact", head: true });
-    if (error) return { table, ok: false, detail: error.message };
-    return { table, ok: true, detail: `${count ?? 0} ligne(s)` };
+    if (error) return { ...base, ok: false, detail: error.message };
+    return { ...base, ok: true, detail: detailed ? `${count ?? 0} ligne(s)` : "accessible" };
   } catch (error) {
-    return { table, ok: false, detail: (error as Error).message };
+    return { ...base, ok: false, detail: (error as Error).message };
   }
 }
 
@@ -39,7 +51,11 @@ async function checkTable(table: string): Promise<Check> {
 export default async function DiagnosticPage() {
   const env = envStatus();
   const configured = isConfigured();
-  const checks = configured ? await Promise.all(TABLES.map(checkTable)) : [];
+  // les volumes de données ne sont détaillés qu'à l'administrateur connecté
+  const detailed = (await getSession())?.role === "admin";
+  const checks = configured
+    ? await Promise.all(TABLES.map((entry) => checkTable(entry, detailed)))
+    : [];
   const failed = checks.filter((c) => !c.ok);
 
   return (
@@ -85,7 +101,10 @@ export default async function DiagnosticPage() {
         {failed.length > 0 && (
           <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
             {failed.some((c) => /does not exist|schema cache/i.test(c.detail))
-              ? "Certaines tables sont absentes : réexécutez le script supabase/schema.sql dans le SQL Editor de Supabase (il peut être relancé sans risque)."
+              ? `Tables absentes : exécutez ${
+                  Array.from(new Set(failed.map((c) => c.since).filter(Boolean))).join(", ") ||
+                  "supabase/schema.sql"
+                } dans le SQL Editor de Supabase (relançable sans risque).`
               : "La base répond avec une erreur : vérifiez que la clé secrète appartient bien à ce projet Supabase."}
           </p>
         )}

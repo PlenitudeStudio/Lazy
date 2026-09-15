@@ -4,7 +4,6 @@ export type Skill = Role | "ouverture" | "fermeture";
 
 export const ROLES: Role[] = ["salle", "plancha", "wrap"];
 export const SKILLS: Skill[] = ["salle", "plancha", "wrap", "ouverture", "fermeture"];
-export const SERVICES: Service[] = ["midi", "soir"];
 
 export const ROLE_LABEL: Record<Role, string> = {
   salle: "Salle",

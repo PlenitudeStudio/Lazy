@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { db, unwrap } from "@/lib/db";
+import { adjustStock, db, unwrap } from "@/lib/db";
 import { requireAdmin, requireSession } from "@/lib/auth";
 import { ActionState, bool, int, list, num, str } from "@/lib/form";
 import { reportFailure } from "@/lib/incidents";
@@ -61,6 +61,7 @@ export async function saveRecipe(_prev: ActionState, form: FormData): Promise<Ac
 
     revalidatePath("/admin/production");
     revalidatePath("/production");
+    revalidatePath("/production/a-realiser");
     return {
       message:
         rows.length > 0
@@ -79,6 +80,7 @@ export async function deleteRecipe(_prev: ActionState, form: FormData): Promise<
     if (error) return { error: error.message };
     revalidatePath("/admin/production");
     revalidatePath("/production");
+    revalidatePath("/production/a-realiser");
     return { message: "Recette supprimée." };
   } catch (error) {
     return reportFailure(error, "production");
@@ -251,25 +253,30 @@ export async function markProduced(_prev: ActionState, form: FormData): Promise<
       products,
     );
 
-    for (const line of effect.lines) {
-      if (line.applied <= 0) continue;
-      const { error } = await db()
-        .from("products")
-        .update({ quantity: line.resulting })
-        .eq("id", line.product_id);
-      if (error) return { error: error.message };
+    const names = items
+      .map((item) => recipes.find((recipe) => recipe.id === item.recipe_id)?.name)
+      .filter(Boolean)
+      .join(", ");
 
-      const names = items
-        .map((item) => recipes.find((recipe) => recipe.id === item.recipe_id)?.name)
-        .filter(Boolean)
-        .join(", ");
+    // le retrait passe par la base, qui verrouille chaque ligne : deux
+    // validations simultanées ne peuvent pas s'écraser l'une l'autre
+    const shortages: { name: string; unit: string; missing: number }[] = [];
+    for (const line of effect.lines) {
+      const change = await adjustStock(line.product_id, -line.required);
+      if (!change) continue;
+
+      const consumed = Math.round(-change.applied * 1000) / 1000;
+      const missing = Math.round((line.required - consumed) * 1000) / 1000;
+      if (missing > 0) shortages.push({ name: line.name, unit: line.unit, missing });
+      if (consumed === 0) continue;
+
       await db().from("stock_movements").insert({
         product_id: line.product_id,
         employee_id: session.role === "employee" ? session.id : null,
         author: session.name,
         kind: "sortie",
-        delta: -line.applied,
-        resulting: line.resulting,
+        delta: change.applied,
+        resulting: change.resulting,
         note: `Production : ${names}`.slice(0, 200),
       });
     }
@@ -289,9 +296,9 @@ export async function markProduced(_prev: ActionState, form: FormData): Promise<
     revalidatePath("/commandes");
 
     const parts = [`${items.length} recette(s) enregistrée(s), stock mis à jour.`];
-    if (effect.shortages.length > 0) {
+    if (shortages.length > 0) {
       parts.push(
-        `Stock insuffisant pour : ${effect.shortages
+        `Stock insuffisant pour : ${shortages
           .map((line) => `${line.name} (il manquait ${line.missing} ${line.unit})`)
           .join(", ")}. Ces produits sont désormais à zéro : pensez à les recaler par un inventaire.`,
       );

@@ -1,7 +1,15 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createSession, destroySession, verifyAdminPassword, verifyPin } from "@/lib/auth";
+import {
+  clearPinFailures,
+  createSession,
+  destroySession,
+  pinLockRemaining,
+  recordPinFailure,
+  verifyAdminPassword,
+  verifyPin,
+} from "@/lib/auth";
 import { getEmployee } from "@/lib/queries";
 import { ActionState, str } from "@/lib/form";
 
@@ -27,8 +35,21 @@ export async function loginEmployee(_prev: ActionState, form: FormData): Promise
   if (!employee.pin_hash) {
     return { error: "Aucun code défini : demandez à l'administrateur de vous en créer un." };
   }
-  if (!verifyPin(pin, employee.pin_hash)) return { error: "Code incorrect." };
 
+  const locked = await pinLockRemaining(employee.id);
+  if (locked > 0) {
+    return { error: `Trop de tentatives. Réessayez dans ${locked} minute(s).` };
+  }
+
+  if (!verifyPin(pin, employee.pin_hash)) {
+    await recordPinFailure(employee.id);
+    const blocked = await pinLockRemaining(employee.id);
+    return blocked > 0
+      ? { error: `Trop de tentatives. Réessayez dans ${blocked} minute(s).` }
+      : { error: "Code incorrect." };
+  }
+
+  await clearPinFailures(employee.id);
   await createSession({ role: "employee", id: employee.id, name: employee.first_name });
   redirect("/planning");
 }

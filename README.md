@@ -132,8 +132,10 @@ ailleurs que dans les variables d'environnement de l'hébergeur.
    | `ADMIN_PASSWORD` | le mot de passe administrateur de votre choix |
    | `SESSION_SECRET` | une longue suite de caractères au hasard (30 signes minimum) |
 
-   Deux variables facultatives activent les alertes par email en cas d'incident technique :
-   `RESEND_API_KEY` (clé d'API resend.com) et `ALERT_EMAIL` (votre adresse).
+   Variables facultatives : `RESEND_API_KEY` et `ALERT_EMAIL` pour les alertes par email en
+   cas d'incident technique, et `APP_TIMEZONE` si l'établissement n'est pas en `Europe/Paris`
+   (les serveurs fonctionnent en UTC : c'est ce réglage qui détermine quel jour est
+   « aujourd'hui » pour la cuisine).
 
 4. **Deploy**. Au bout de 2 minutes, Vercel affiche l'adresse de l'application, du type
    `https://omax.vercel.app`. C'est cette adresse à partager avec l'équipe : elle
@@ -205,7 +207,10 @@ npm run build                # vérification de la compilation
   exposée au navigateur.
 - Le RLS (Row Level Security) est activé sur toutes les tables, sans politique publique :
   la base n'est pas accessible directement depuis l'extérieur.
-- Les codes PIN sont stockés hachés (scrypt), jamais en clair.
+- Les codes PIN sont stockés hachés (scrypt), jamais en clair, et le compte est bloqué
+  15 minutes après 5 codes erronés (migration 005).
+- Les mouvements de stock passent par une fonction SQL qui verrouille la ligne : deux
+  personnes qui saisissent en même temps ne peuvent pas s'écraser l'une l'autre.
 - La session est un cookie signé, valable 30 jours.
 - Pour changer le mot de passe administrateur : modifier `ADMIN_PASSWORD` dans les
   variables d'environnement Vercel, puis redéployer.
@@ -223,6 +228,7 @@ Ces scripts sont relançables sans risque.
 | `002_incidents.sql` | journal des incidents techniques (Admin → Incidents) |
 | `003_production.sql` | recettes et production (Admin → Production, onglet Production) |
 | `004_categories.sql` | liste des catégories de produits (Admin → Produits) |
+| `005_fiabilite.sql` | mise à jour atomique du stock et blocage après 5 codes erronés |
 
 ## 8. Dépannage
 

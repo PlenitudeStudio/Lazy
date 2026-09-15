@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { db, unwrap } from "@/lib/db";
+import { adjustStock, db, unwrap } from "@/lib/db";
 import { requireAdmin, requireSession } from "@/lib/auth";
 import { ActionState, num, str } from "@/lib/form";
 import { reportFailure } from "@/lib/incidents";
@@ -23,15 +23,10 @@ async function applyMovement(
   ) as Product | null;
   if (!product) return { error: "Produit introuvable." };
 
-  const resulting = round2(Math.max(0, product.quantity + delta));
-  const applied = round2(resulting - product.quantity);
+  const change = await adjustStock(productId, delta);
+  if (!change) return { error: "Le stock n'a pas pu être mis à jour, réessayez." };
+  const { applied, resulting } = change;
   if (applied === 0) return { error: "Aucune quantité à enregistrer." };
-
-  const { error: updateError } = await db()
-    .from("products")
-    .update({ quantity: resulting })
-    .eq("id", productId);
-  if (updateError) return { error: updateError.message };
 
   const { error } = await db().from("stock_movements").insert({
     product_id: productId,

@@ -61,11 +61,26 @@ export function weekDays(weekStart: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 }
 
+/**
+ * Fuseau de l'établissement. L'hébergeur exécute le code en UTC : sans cela,
+ * entre minuit et 2 h du matin, l'application croit être encore la veille et
+ * « demain » désigne le mauvais jour pour la cuisine.
+ */
+export const TIME_ZONE = process.env.APP_TIMEZONE || "Europe/Paris";
+
+/** Date du jour telle qu'elle est vécue dans le fuseau donné. */
+export function dayInTimeZone(instant: Date, timeZone: string = TIME_ZONE): string {
+  // « fr-CA » produit directement le format AAAA-MM-JJ
+  return new Intl.DateTimeFormat("fr-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(instant);
+}
+
 export function todayISO(): string {
-  const now = new Date();
-  return formatDate(
-    new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())),
-  );
+  return dayInTimeZone(new Date());
 }
 
 /**
@@ -95,10 +110,6 @@ export function formatDayFr(day: string, withYear = false): string {
 export function formatDayShortFr(day: string): string {
   const d = parseDate(day);
   return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-}
-
-export function isWithin(day: string, start: string, end: string): boolean {
-  return day >= start && day <= end;
 }
 
 /** Arrondi aux 15 minutes les plus proches. */

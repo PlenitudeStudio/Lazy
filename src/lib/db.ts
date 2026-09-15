@@ -120,3 +120,30 @@ export function unwrap<T>(result: { data: T | null; error: { message: string } |
   if (result.error) throw new Error(result.error.message);
   return result.data as T;
 }
+
+export type StockChange = { applied: number; resulting: number };
+
+/**
+ * Applique une variation de stock sans risque de collision : la base verrouille
+ * la ligne le temps du calcul (fonction `adjust_stock`, migration 005).
+ * Tant que la migration n'est pas appliquée, on retombe sur une lecture puis
+ * écriture, suffisante pour un usage à une personne à la fois.
+ */
+export async function adjustStock(
+  productId: string,
+  delta: number,
+): Promise<StockChange | null> {
+  const rpc = await db().rpc("adjust_stock", { p_product: productId, p_delta: delta });
+  if (!rpc.error) {
+    const row = (rpc.data as StockChange[] | null)?.[0];
+    return row ?? null;
+  }
+
+  const current = await db().from("products").select("quantity").eq("id", productId).maybeSingle();
+  if (current.error || !current.data) return null;
+  const before = (current.data as { quantity: number }).quantity;
+  const resulting = Math.round(Math.max(0, before + delta) * 1000) / 1000;
+  const { error } = await db().from("products").update({ quantity: resulting }).eq("id", productId);
+  if (error) return null;
+  return { applied: Math.round((resulting - before) * 1000) / 1000, resulting };
+}

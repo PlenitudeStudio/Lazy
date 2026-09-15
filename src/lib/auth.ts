@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { SessionUser } from "./types";
+import { db } from "./db";
 
 const COOKIE_NAME = "omax_session";
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 jours
@@ -45,7 +46,10 @@ export function verifyAdminPassword(password: string): boolean {
 // --- Session ----------------------------------------------------------------
 
 export async function createSession(user: SessionUser): Promise<void> {
-  const payload = Buffer.from(JSON.stringify(user)).toString("base64url");
+  // l'échéance est signée avec la session : un cookie recopié ailleurs ne
+  // survit pas à sa date de péremption
+  const expires = Date.now() + MAX_AGE * 1000;
+  const payload = Buffer.from(JSON.stringify({ ...user, exp: expires })).toString("base64url");
   const store = await cookies();
   store.set(COOKIE_NAME, `${payload}.${sign(payload)}`, {
     httpOnly: true,
@@ -68,7 +72,11 @@ export async function getSession(): Promise<SessionUser | null> {
   const [payload, signature] = raw.split(".");
   if (!safeEqual(sign(payload), signature)) return null;
   try {
-    return JSON.parse(Buffer.from(payload, "base64url").toString()) as SessionUser;
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString()) as SessionUser & {
+      exp?: number;
+    };
+    if (typeof parsed.exp === "number" && Date.now() > parsed.exp) return null;
+    return parsed;
   } catch {
     return null;
   }
@@ -84,4 +92,41 @@ export async function requireAdmin(): Promise<SessionUser> {
   const session = await requireSession();
   if (session.role !== "admin") throw new Error("Action réservée à l'administrateur.");
   return session;
+}
+
+// --- Limitation des tentatives de connexion ---------------------------------
+
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCK_MINUTES = 15;
+
+/**
+ * Nombre de minutes de blocage restant, 0 si le compte est libre.
+ * Sans la migration 005, la fonction ne bloque rien.
+ */
+export async function pinLockRemaining(employeeId: string): Promise<number> {
+  const since = new Date(Date.now() - LOCK_MINUTES * 60 * 1000).toISOString();
+  const { data, error } = await db()
+    .from("login_attempts")
+    .select("failed_at")
+    .eq("employee_id", employeeId)
+    .gte("failed_at", since)
+    .order("failed_at", { ascending: false });
+  if (error || !data || data.length < MAX_FAILED_ATTEMPTS) return 0;
+
+  const oldest = Date.parse((data[data.length - 1] as { failed_at: string }).failed_at);
+  const remaining = Math.ceil((oldest + LOCK_MINUTES * 60 * 1000 - Date.now()) / 60000);
+  return Math.max(1, remaining);
+}
+
+export async function recordPinFailure(employeeId: string): Promise<void> {
+  await db().from("login_attempts").insert({ employee_id: employeeId });
+  // purge des tentatives anciennes, sans intérêt au-delà d'une journée
+  await db()
+    .from("login_attempts")
+    .delete()
+    .lt("failed_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+}
+
+export async function clearPinFailures(employeeId: string): Promise<void> {
+  await db().from("login_attempts").delete().eq("employee_id", employeeId);
 }

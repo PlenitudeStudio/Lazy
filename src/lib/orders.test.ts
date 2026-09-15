@@ -116,3 +116,17 @@ describe("safeDay", () => {
     expect(safeDay("2026-13-45", "2026-01-01")).toBe("2026-01-01");
   });
 });
+
+describe("dayInTimeZone", () => {
+  it("donne la date vécue à Paris, pas celle du serveur en UTC", async () => {
+    const { dayInTimeZone } = await import("./time");
+    // 22h30 UTC le 15 septembre = 00h30 le 16 à Paris (heure d'été)
+    expect(dayInTimeZone(new Date("2026-09-15T22:30:00Z"), "Europe/Paris")).toBe("2026-09-16");
+    // 23h30 UTC le 15 janvier = 00h30 le 16 à Paris (heure d'hiver)
+    expect(dayInTimeZone(new Date("2026-01-15T23:30:00Z"), "Europe/Paris")).toBe("2026-01-16");
+    // en pleine journée, aucune différence
+    expect(dayInTimeZone(new Date("2026-09-15T12:00:00Z"), "Europe/Paris")).toBe("2026-09-15");
+    // juste avant minuit à Paris, on est encore la veille
+    expect(dayInTimeZone(new Date("2026-09-15T21:59:00Z"), "Europe/Paris")).toBe("2026-09-15");
+  });
+});
