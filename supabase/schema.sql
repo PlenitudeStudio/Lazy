@@ -405,3 +405,25 @@ create table if not exists login_attempts (
 create index if not exists login_attempts_idx on login_attempts (employee_id, failed_at desc);
 
 alter table login_attempts enable row level security;
+
+-- ---------------------------------------------------------------------------
+-- Procédures et réalisation des recettes
+-- ---------------------------------------------------------------------------
+-- Étapes de réalisation d'une recette (la note courte reste à part)
+alter table recipes add column if not exists steps text;
+
+create table if not exists procedures (
+  id         uuid primary key default gen_random_uuid(),
+  domain     text not null,
+  section    text not null,
+  title      text not null,
+  content    text,
+  sort_order int  not null default 0,
+  updated_at timestamptz not null default now(),
+  updated_by text,
+  constraint procedures_domain_chk check (domain in ('cuisine', 'service'))
+);
+
+create unique index if not exists procedures_unique_idx on procedures (domain, section);
+
+alter table procedures enable row level security;

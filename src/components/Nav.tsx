@@ -9,7 +9,7 @@ const LINKS = [
   { href: "/indisponibilites", label: "Mes dispos", icon: "🙋", admin: false },
   { href: "/production", label: "Production", icon: "🍳", admin: false },
   { href: "/stock", label: "Stock", icon: "📦", admin: false },
-  { href: "/commandes", label: "Commandes", icon: "🧾", admin: false },
+  { href: "/procedures", label: "Procédures", icon: "📋", admin: false },
   { href: "/admin", label: "Admin", icon: "⚙️", admin: true },
 ];
 

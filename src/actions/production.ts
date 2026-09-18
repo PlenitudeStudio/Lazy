@@ -30,6 +30,7 @@ export async function saveRecipe(_prev: ActionState, form: FormData): Promise<Ac
       name,
       category: str(form, "category") || null,
       note: str(form, "note") || null,
+      steps: str(form, "steps") || null,
       is_active: bool(form, "is_active"),
       sort_order: int(form, "sort_order", 0),
     };

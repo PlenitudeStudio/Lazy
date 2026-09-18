@@ -19,6 +19,7 @@ import {
 } from "./types";
 import { addDays, todayISO } from "./time";
 import { ProductCategory } from "./categories";
+import { Procedure } from "./procedures";
 
 const DEFAULT_SETTINGS: Settings = {
   id: 1,
@@ -200,4 +201,11 @@ export async function listProductCategories(): Promise<ProductCategory[]> {
     .order("name");
   if (result.error) return []; // migration 004 non appliquée
   return (result.data ?? []) as ProductCategory[];
+}
+
+/** Procédures enregistrées. Sans la migration 006, la liste est vide. */
+export async function listProcedures(): Promise<Procedure[]> {
+  const result = await db().from("procedures").select("*").order("sort_order");
+  if (result.error) return [];
+  return (result.data ?? []) as Procedure[];
 }

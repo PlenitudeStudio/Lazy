@@ -43,7 +43,7 @@ ordinateur), sans rien installer.
 - **Réception** de marchandise et **sortie** quotidienne en deux clics, en unité ou en
   carton, avec historique horodaté et nominatif des mouvements.
 - **Seuil** par produit : « quantité minimale nécessaire entre deux livraisons ».
-- **Liste de commande** automatique : le jour de commande de chaque fournisseur,
+- **Liste de commande** (Stock → Commandes) : le jour de commande de chaque fournisseur,
   l'application liste les produits sous leur seuil, arrondit au conditionnement et affiche
   la date de livraison attendue. Liste copiable en un clic (pour WhatsApp, SMS ou email) et
   imprimable en PDF.
@@ -70,6 +70,18 @@ ordinateur), sans rien installer.
 - Si un ingrédient manque, la production est quand même enregistrée (elle a bien eu lieu) :
   le stock descend à zéro et l'écart est signalé pour être recalé par un inventaire.
 - Les journées de production sont conservées deux mois.
+
+### Procédures
+
+- **Procédures → Recettes** : pour chaque recette, les ingrédients et la marche à suivre,
+  regroupées par catégorie. La réalisation se rédige dans Admin → Production.
+- **Procédures → Cuisine** : ouverture matin, fermeture après-midi, ouverture après-midi,
+  service, fermeture.
+- **Procédures → Service** : ouverture matin, fermeture après-midi, ouverture soir,
+  fermeture soir.
+- L'administrateur rédige chaque section (bouton **Rédiger** puis **Modifier**) et peut
+  ajouter ses propres sections ; l'équipe consulte, sans rien pouvoir modifier.
+- Chaque section indique qui l'a mise à jour et quand.
 
 ### Indisponibilités et congés
 
@@ -229,6 +241,7 @@ Ces scripts sont relançables sans risque.
 | `003_production.sql` | recettes et production (Admin → Production, onglet Production) |
 | `004_categories.sql` | liste des catégories de produits (Admin → Produits) |
 | `005_fiabilite.sql` | mise à jour atomique du stock et blocage après 5 codes erronés |
+| `006_procedures.sql` | procédures cuisine et service, réalisation des recettes |
 
 ## 8. Dépannage
 

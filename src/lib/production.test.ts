@@ -19,7 +19,7 @@ function product(id: string, name: string, quantity: number, unit = "L"): Produc
 }
 
 function recipe(id: string, name: string): Recipe {
-  return { id, name, category: null, note: null, is_active: true, sort_order: 0 };
+  return { id, name, category: null, note: null, steps: null, is_active: true, sort_order: 0 };
 }
 
 function item(recipe_id: string, product_id: string, quantity: number): RecipeItem {

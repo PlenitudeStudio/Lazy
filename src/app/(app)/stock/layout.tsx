@@ -12,6 +12,9 @@ export default function StockLayout({ children }: { children: React.ReactNode })
         <Link href="/stock/inventaire" className="btn-ghost btn-sm">
           Inventaire
         </Link>
+        <Link href="/commandes" className="btn-ghost btn-sm">
+          Commandes
+        </Link>
       </nav>
       {children}
     </div>

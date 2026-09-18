@@ -159,12 +159,26 @@ export function RecipeForm({
         </fieldset>
 
         <div>
-          <label className="label">Note pour la cuisine</label>
+          <label className="label">Réalisation</label>
+          <textarea
+            name="steps"
+            className="field min-h-32"
+            rows={6}
+            defaultValue={recipe?.steps ?? ""}
+            placeholder={"1. Verser la base dans le bac\n2. Ajouter le Jack Daniel's\n3. Mélanger 2 minutes au fouet"}
+          />
+          <p className="mt-1 text-xs text-slate-500">
+            Ces étapes s&apos;affichent à l&apos;équipe dans Procédures → Recettes.
+          </p>
+        </div>
+
+        <div>
+          <label className="label">Note courte</label>
           <input
             name="note"
             className="field"
             defaultValue={recipe?.note ?? ""}
-            placeholder="Mélanger à froid, laisser reposer 2 h…"
+            placeholder="À préparer la veille…"
           />
         </div>
 

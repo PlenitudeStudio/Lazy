@@ -168,6 +168,7 @@ export type Recipe = {
   name: string;
   category: string | null;
   note: string | null;
+  steps: string | null;
   is_active: boolean;
   sort_order: number;
 };
