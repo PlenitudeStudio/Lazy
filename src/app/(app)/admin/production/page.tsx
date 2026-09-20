@@ -18,7 +18,7 @@ export default async function AdminProductionPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Production</h1>
+          <h1 className="text-2xl font-bold">Recettes</h1>
           <p className="text-sm text-slate-500">
             Recettes du restaurant et quantités de produits consommées à chaque réalisation.
           </p>
@@ -99,7 +99,7 @@ export default async function AdminProductionPage() {
       <p className="text-xs text-slate-500">
         La cuisine programme et valide ses productions dans l&apos;onglet{" "}
         <Link href="/production" className="font-semibold text-brand-600">
-          Production
+          To Do List
         </Link>
         . Le stock est déduit au moment où une recette est déclarée réalisée.
       </p>

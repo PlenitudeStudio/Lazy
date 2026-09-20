@@ -12,6 +12,9 @@ export default function ProductionLayout({ children }: { children: React.ReactNo
         <Link href="/production/a-realiser" className="btn-ghost btn-sm">
           Production à réaliser
         </Link>
+        <Link href="/production/remontee" className="btn-ghost btn-sm">
+          Remontée de cave
+        </Link>
       </nav>
       {children}
     </div>

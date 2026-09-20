@@ -17,7 +17,7 @@ export default async function AdminHome() {
     { href: "/admin/personnel", title: "Personnel", value: `${employees.filter((e) => e.is_active).length} actifs` },
     { href: "/admin/conges", title: "Demandes de congés", value: pending > 0 ? `${pending} en attente` : "à jour" },
     { href: "/admin/produits", title: "Produits", value: `${products.filter((p) => p.is_active).length} suivis` },
-    { href: "/admin/production", title: "Production", value: `${recipes.length} recettes` },
+    { href: "/admin/production", title: "Recettes", value: `${recipes.length} recettes` },
     { href: "/admin/fournisseurs", title: "Fournisseurs", value: `${suppliers.length} enregistrés` },
     { href: "/admin/shifts", title: "Horaires & besoins", value: "services par jour" },
     { href: "/admin/incidents", title: "Incidents techniques", value: "journal et alertes" },

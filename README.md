@@ -54,14 +54,19 @@ ordinateur), sans rien installer.
   d'une catégorie à la volée, renommage répercuté sur toutes les fiches, et détection des
   doublons d'écriture (« Boissons », « boisson », « BOISSONS ») avec regroupement en un clic.
 
-### Production
+### To Do List
 
-- **Admin → Production** : les recettes du restaurant, avec la quantité de chaque produit
+- **Admin → Recettes** : les recettes du restaurant, avec la quantité de chaque produit
   consommée à une réalisation (ex. sauce barbecue = 3 base barbecue + 0,1 L Jack Daniel's
   + 0,035 L extrait de café).
-- **Production → Préparer une journée** : n'importe quel salarié coche les recettes à faire
-  (par défaut pour le lendemain), ajuste le nombre de fois, puis valide.
-- **Production → Production à réaliser** : la cuisine coche ce qui a été fait et valide ;
+- **To Do List → Préparer une journée** : n'importe quel salarié coche les recettes à faire
+  (par défaut pour le lendemain) avec leur nombre de fois, **et les produits à remonter de
+  la réserve** avec leur quantité, puis valide. Une journée peut ne comporter qu'une
+  remontée de cave, sans recette.
+- **To Do List → Remontée de cave** : la liste de ce qui doit monter de la réserve. On coche
+  ce qui est monté, on valide, et les quantités sont retirées du stock (mouvement tracé
+  « Remontée de cave »). La liste se modifie et se supprime comme celle des recettes.
+- **To Do List → Production à réaliser** : la cuisine coche ce qui a été fait et valide ;
   les ingrédients sont alors retirés du stock, multipliés par le nombre de réalisations,
   et chaque mouvement est tracé au nom de la personne connectée.
 - Le bouton **Modifier la liste** permet, tant qu'une recette n'a pas été réalisée, de
@@ -74,7 +79,7 @@ ordinateur), sans rien installer.
 ### Procédures
 
 - **Procédures → Recettes** : pour chaque recette, les ingrédients et la marche à suivre,
-  regroupées par catégorie. La réalisation se rédige dans Admin → Production.
+  regroupées par catégorie. La réalisation se rédige dans Admin → Recettes.
 - **Procédures → Cuisine** : ouverture matin, fermeture après-midi, ouverture après-midi,
   service, fermeture.
 - **Procédures → Service** : ouverture matin, fermeture après-midi, ouverture soir,
@@ -242,6 +247,7 @@ Ces scripts sont relançables sans risque.
 | `004_categories.sql` | liste des catégories de produits (Admin → Produits) |
 | `005_fiabilite.sql` | mise à jour atomique du stock et blocage après 5 codes erronés |
 | `006_procedures.sql` | procédures cuisine et service, réalisation des recettes |
+| `007_remontee_cave.sql` | remontée de cave (To Do List → Remontée de cave) |
 
 ## 8. Dépannage
 

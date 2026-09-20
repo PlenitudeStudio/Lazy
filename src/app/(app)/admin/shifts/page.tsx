@@ -23,7 +23,7 @@ export default async function ShiftsPage() {
         </p>
       </div>
 
-      <ActionForm action={saveDayTemplates} className="space-y-3">
+      <ActionForm action={saveDayTemplates} className="space-y-3 pb-2">
         {[1, 2, 3, 4, 5, 6, 7].map((weekday) => (
           <section key={weekday} className="card">
             <h2 className="mb-3 font-semibold">{WEEKDAY_LABEL[weekday]}</h2>
@@ -44,45 +44,47 @@ export default async function ShiftsPage() {
                         {service}
                       </label>
                     </legend>
-                    <div className="grid grid-cols-3 gap-2">
-                      <div>
+                    {/* les champs d'heure ont une largeur minimale imposée par le
+                        navigateur : à trois par ligne ils se chevauchaient sur mobile */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="min-w-0">
                         <label className="label">Début</label>
                         <input
                           type="time"
                           name={`${prefix}_start`}
-                          className="field px-2"
+                          className="field min-w-0 px-2"
                           defaultValue={current?.start_time ?? "10:00"}
                         />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <label className="label">Fin</label>
                         <input
                           type="time"
                           name={`${prefix}_end`}
-                          className="field px-2"
+                          className="field min-w-0 px-2"
                           defaultValue={current?.end_time ?? "14:30"}
                         />
                       </div>
-                      <div>
+                      <div className="col-span-2 min-w-0 sm:col-span-1">
                         <label className="label">Arrivée anticipée</label>
                         <input
                           type="time"
                           name={`${prefix}_early`}
-                          className="field px-2"
+                          className="field min-w-0 px-2"
                           defaultValue={current?.early_start ?? ""}
                         />
                       </div>
                     </div>
                     <div className="mt-3 grid grid-cols-3 gap-2">
                       {ROLES.map((role) => (
-                        <div key={role}>
+                        <div key={role} className="min-w-0">
                           <label className="label">{ROLE_LABEL[role]}</label>
                           <input
                             type="number"
                             min="0"
                             max="5"
                             name={`${prefix}_${role}`}
-                            className="field px-2"
+                            className="field min-w-0 px-2"
                             defaultValue={quantity(weekday, service, role)}
                           />
                         </div>
@@ -95,8 +97,10 @@ export default async function ShiftsPage() {
           </section>
         ))}
 
-        <div className="sticky bottom-16 z-10 sm:bottom-4">
-          <SubmitButton className="btn-primary w-full shadow-lg">
+        {/* barre d'action ancrée : sans fond opaque, le bouton flottait
+            au-dessus des champs et les masquait */}
+        <div className="action-bar">
+          <SubmitButton className="btn-primary w-full">
             Enregistrer les horaires et les besoins
           </SubmitButton>
         </div>

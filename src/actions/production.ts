@@ -12,9 +12,10 @@ import {
   listProducts,
   listRecipeItems,
   listRecipes,
+  listRestockItems,
   purgeOldProductionPlans,
 } from "@/lib/queries";
-import { ProductionItem, ProductionPlan } from "@/lib/types";
+import { Product, ProductionItem, ProductionPlan } from "@/lib/types";
 import { safeDay } from "@/lib/time";
 
 // --- Recettes (administration) ---------------------------------------------
@@ -104,9 +105,19 @@ export async function savePlan(_prev: ActionState, form: FormData): Promise<Acti
       }))
       .filter((entry) => entry.recipe_id);
 
+    const restock = list(form, "product")
+      .map((productId) => ({
+        product_id: productId,
+        quantity: Math.max(0.01, num(form, `restock_qty_${productId}`, 1)),
+      }))
+      .filter((entry) => entry.product_id);
+
     let plan = await getProductionPlan(day);
     if (!plan) {
-      if (selected.length === 0) return { error: "Cochez au moins une recette." };
+      // une journée peut ne comporter qu'une remontée de cave, sans recette
+      if (selected.length === 0 && restock.length === 0) {
+        return { error: "Cochez au moins une recette ou un produit à remonter." };
+      }
       plan = unwrap(
         await db()
           .from("production_plans")
@@ -136,6 +147,23 @@ export async function savePlan(_prev: ActionState, form: FormData): Promise<Acti
       if (error) return { error: error.message };
     }
 
+    // remontée de cave : on ne touche pas à ce qui a déjà été remonté
+    const existingRestock = await listRestockItems([plan.id]);
+    const restockDone = existingRestock.filter((item) => item.status === "done");
+    await db().from("restock_items").delete().eq("plan_id", plan.id).eq("status", "todo");
+
+    const restockRows = restock
+      .filter((entry) => !restockDone.some((item) => item.product_id === entry.product_id))
+      .map((entry) => ({
+        plan_id: plan.id,
+        product_id: entry.product_id,
+        quantity: entry.quantity,
+      }));
+    if (restockRows.length > 0) {
+      const { error } = await db().from("restock_items").insert(restockRows);
+      if (error) return { error: error.message };
+    }
+
     await db()
       .from("production_plans")
       .update({ updated_at: new Date().toISOString() })
@@ -144,10 +172,15 @@ export async function savePlan(_prev: ActionState, form: FormData): Promise<Acti
 
     revalidatePath("/production");
     revalidatePath("/production/a-realiser");
+    revalidatePath("/production/remontee");
+
+    const parts: string[] = [];
+    if (rows.length > 0) parts.push(`${rows.length} recette(s) à réaliser`);
+    if (restockRows.length > 0) parts.push(`${restockRows.length} produit(s) à remonter de cave`);
     return {
       message:
-        rows.length > 0
-          ? `${rows.length} recette(s) à réaliser le ${day}. Retrouvez-les dans « Production à réaliser ».`
+        parts.length > 0
+          ? `${parts.join(" et ")} le ${day}. Retrouvez la liste dans les onglets correspondants.`
           : "Liste mise à jour.",
     };
   } catch (error) {
@@ -195,7 +228,8 @@ export async function clearPlanDay(_prev: ActionState, form: FormData): Promise<
 
     // la journée disparaît si plus rien n'y figure
     const remaining = await listProductionItems([planId]);
-    if (remaining.length === 0) {
+    const remainingRestock = await listRestockItems([planId]);
+    if (remaining.length === 0 && remainingRestock.length === 0) {
       await db().from("production_plans").delete().eq("id", planId);
     }
 
@@ -308,6 +342,134 @@ export async function markProduced(_prev: ActionState, form: FormData): Promise<
       parts.push(`Sans ingrédient renseigné : ${effect.emptyRecipes.join(", ")}.`);
     }
     return { message: parts.join(" ") };
+  } catch (error) {
+    return reportFailure(error, "production");
+  }
+}
+
+// --- Remontée de cave -------------------------------------------------------
+
+/**
+ * Enregistre ce qui a été remonté de la réserve : la sortie de stock a lieu à
+ * ce moment, car le produit quitte alors la cave pour le service.
+ */
+export async function markRestocked(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const session = await requireSession();
+    const itemIds = list(form, "item");
+    if (itemIds.length === 0) return { error: "Cochez les produits remontés." };
+
+    const planIds = list(form, "plan_id");
+    const items = (await listRestockItems(planIds)).filter(
+      (item) => itemIds.includes(item.id) && item.status === "todo",
+    );
+    if (items.length === 0) return { error: "Ces produits ont déjà été remontés." };
+
+    const products = await listProducts();
+    const byId = new Map(products.map((product: Product) => [product.id, product]));
+
+    const shortages: string[] = [];
+    for (const item of items) {
+      const product = byId.get(item.product_id);
+      if (!product) continue;
+
+      const change = await adjustStock(item.product_id, -item.quantity);
+      if (!change) continue;
+
+      const taken = Math.round(-change.applied * 1000) / 1000;
+      const missing = Math.round((item.quantity - taken) * 1000) / 1000;
+      if (missing > 0) shortages.push(`${product.name} (il manquait ${missing} ${product.unit})`);
+      if (taken === 0) continue;
+
+      await db().from("stock_movements").insert({
+        product_id: item.product_id,
+        employee_id: session.role === "employee" ? session.id : null,
+        author: session.name,
+        kind: "sortie",
+        delta: change.applied,
+        resulting: change.resulting,
+        note: "Remontée de cave",
+      });
+    }
+
+    const { error } = await db()
+      .from("restock_items")
+      .update({ status: "done", done_by: session.name, done_at: new Date().toISOString() })
+      .in(
+        "id",
+        items.map((item) => item.id),
+      );
+    if (error) return { error: error.message };
+
+    revalidatePath("/production/remontee");
+    revalidatePath("/stock");
+    revalidatePath("/commandes");
+
+    const parts = [`${items.length} produit(s) remonté(s), stock mis à jour.`];
+    if (shortages.length > 0) {
+      parts.push(
+        `Stock insuffisant pour : ${shortages.join(", ")}. Ces produits sont à zéro : pensez à les recaler par un inventaire.`,
+      );
+    }
+    return { message: parts.join(" ") };
+  } catch (error) {
+    return reportFailure(error, "production");
+  }
+}
+
+export async function updateRestockItem(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await requireSession();
+    const quantity = Math.max(0.01, num(form, "quantity", 1));
+    const { data, error } = await db()
+      .from("restock_items")
+      .update({ quantity })
+      .eq("id", str(form, "id"))
+      .eq("status", "todo")
+      .select("id");
+    if (error) return { error: error.message };
+    if ((data ?? []).length === 0) {
+      return { error: "Ce produit a déjà été remonté : il ne peut plus être modifié." };
+    }
+    revalidatePath("/production/remontee");
+    return { message: `Quantité mise à jour (${quantity}).` };
+  } catch (error) {
+    return reportFailure(error, "production");
+  }
+}
+
+export async function removeRestockItem(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await requireSession();
+    const { error } = await db()
+      .from("restock_items")
+      .delete()
+      .eq("id", str(form, "id"))
+      .eq("status", "todo");
+    if (error) return { error: error.message };
+    revalidatePath("/production/remontee");
+    revalidatePath("/production");
+    return { message: "Produit retiré de la remontée." };
+  } catch (error) {
+    return reportFailure(error, "production");
+  }
+}
+
+/** Vide la remontée de cave restante pour une journée. */
+export async function clearRestockDay(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    await requireSession();
+    const planId = str(form, "plan_id");
+    if (!planId) return { error: "Journée introuvable." };
+    const { data, error } = await db()
+      .from("restock_items")
+      .delete()
+      .eq("plan_id", planId)
+      .eq("status", "todo")
+      .select("id");
+    if (error) return { error: error.message };
+    revalidatePath("/production/remontee");
+    return { message: `${(data ?? []).length} produit(s) retiré(s) de la remontée.` };
   } catch (error) {
     return reportFailure(error, "production");
   }

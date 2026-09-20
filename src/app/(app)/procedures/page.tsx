@@ -100,7 +100,7 @@ export default async function RecipesPage() {
                     </p>
                   ) : (
                     <p className="mt-1 text-sm italic text-slate-400">
-                      Pas encore rédigée{isAdmin ? " (Admin → Production)" : ""}.
+                      Pas encore rédigée{isAdmin ? " (Admin → Recettes)" : ""}.
                     </p>
                   )}
                 </article>

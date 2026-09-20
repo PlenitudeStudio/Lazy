@@ -58,8 +58,6 @@ export default async function ProductionTodoPage() {
     })
     .filter((entry) => entry.todo.length > 0 || entry.done.length > 0);
 
-  const pending = days.filter((entry) => entry.todo.length > 0);
-
   return (
     <div className="space-y-4">
       <div>
@@ -69,7 +67,7 @@ export default async function ProductionTodoPage() {
         </p>
       </div>
 
-      {pending.length === 0 && (
+      {days.length === 0 && (
         <div className="card text-sm text-slate-500">
           Rien à produire pour l&apos;instant.{" "}
           <Link href="/production" className="font-semibold text-brand-600">

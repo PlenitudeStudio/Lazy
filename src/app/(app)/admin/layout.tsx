@@ -8,7 +8,7 @@ const TABS = [
   { href: "/admin/personnel", label: "Personnel" },
   { href: "/admin/shifts", label: "Horaires & besoins" },
   { href: "/admin/conges", label: "Congés" },
-  { href: "/admin/production", label: "Production" },
+  { href: "/admin/production", label: "Recettes" },
   { href: "/admin/produits", label: "Produits" },
   { href: "/admin/fournisseurs", label: "Fournisseurs" },
   { href: "/admin/incidents", label: "Incidents" },

@@ -38,6 +38,10 @@ body {
   .chip {
     @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium;
   }
+  /* Barre d'action ancrée en bas de l'écran : lisible sans masquer la page */
+  .action-bar {
+    @apply sticky bottom-16 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-6px_16px_rgba(15,23,42,0.10)] sm:bottom-4 sm:mx-0 sm:rounded-2xl sm:border sm:shadow-lg;
+  }
   .table-wrap {
     @apply -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0;
   }

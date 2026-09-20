@@ -8,6 +8,7 @@ import {
   Product,
   ProductionItem,
   ProductionPlan,
+  RestockItem,
   Recipe,
   RecipeItem,
   RoleNeed,
@@ -208,4 +209,12 @@ export async function listProcedures(): Promise<Procedure[]> {
   const result = await db().from("procedures").select("*").order("sort_order");
   if (result.error) return [];
   return (result.data ?? []) as Procedure[];
+}
+
+/** Produits à remonter de la réserve. Sans la migration 007, la liste est vide. */
+export async function listRestockItems(planIds: string[]): Promise<RestockItem[]> {
+  if (planIds.length === 0) return [];
+  const result = await db().from("restock_items").select("*").in("plan_id", planIds);
+  if (result.error) return [];
+  return (result.data ?? []) as RestockItem[];
 }

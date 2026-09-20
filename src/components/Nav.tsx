@@ -7,7 +7,7 @@ import { SessionUser } from "@/lib/types";
 const LINKS = [
   { href: "/planning", label: "Planning", icon: "🗓", admin: false },
   { href: "/indisponibilites", label: "Mes dispos", icon: "🙋", admin: false },
-  { href: "/production", label: "Production", icon: "🍳", admin: false },
+  { href: "/production", label: "To Do List", icon: "✅", admin: false },
   { href: "/stock", label: "Stock", icon: "📦", admin: false },
   { href: "/procedures", label: "Procédures", icon: "📋", admin: false },
   { href: "/admin", label: "Admin", icon: "⚙️", admin: true },

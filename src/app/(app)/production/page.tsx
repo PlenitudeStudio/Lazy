@@ -4,11 +4,12 @@ import {
   listProducts,
   listRecipeItems,
   listRecipes,
+  listRestockItems,
 } from "@/lib/queries";
 import { savePlan } from "@/actions/production";
 import { addDays, formatDayFr, isoWeekday, safeDay, todayISO } from "@/lib/time";
 import { WEEKDAY_LABEL } from "@/lib/types";
-import { PlanForm, PlannedRecipe } from "./PlanForm";
+import { PlanForm, PlannedProduct, PlannedRecipe } from "./PlanForm";
 
 export const dynamic = "force-dynamic";
 
@@ -27,10 +28,16 @@ export default async function ProductionPlanningPage({
     getProductionPlan(day),
   ]);
   const items = plan ? await listProductionItems([plan.id]) : [];
+  const restock = plan ? await listRestockItems([plan.id]) : [];
 
   const planned: Record<string, PlannedRecipe> = {};
   for (const item of items) {
     planned[item.recipe_id] = { times: item.times, status: item.status };
+  }
+
+  const plannedProducts: Record<string, PlannedProduct> = {};
+  for (const item of restock) {
+    plannedProducts[item.product_id] = { quantity: item.quantity, status: item.status };
   }
 
   const productById = new Map(products.map((product) => [product.id, product]));
@@ -51,8 +58,8 @@ export default async function ProductionPlanningPage({
       <div>
         <h1 className="text-2xl font-bold">Préparer une journée</h1>
         <p className="text-sm text-slate-500">
-          Cochez les recettes à réaliser, ajustez le nombre de fois, puis validez. Elles
-          apparaîtront dans « Production à réaliser ».
+          Cochez les recettes à réaliser et les produits à remonter de la réserve, puis
+          validez. Tout apparaîtra dans « Production à réaliser » et « Remontée de cave ».
         </p>
       </div>
 
@@ -76,7 +83,9 @@ export default async function ProductionPlanningPage({
       <PlanForm
         day={day}
         recipes={recipes}
+        products={products.filter((product) => product.is_active)}
         planned={planned}
+        plannedProducts={plannedProducts}
         ingredients={ingredients}
         savePlan={savePlan}
       />

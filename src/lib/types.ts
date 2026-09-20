@@ -197,3 +197,13 @@ export type ProductionItem = {
   done_by: string | null;
   done_at: string | null;
 };
+
+export type RestockItem = {
+  id: string;
+  plan_id: string;
+  product_id: string;
+  quantity: number;
+  status: "todo" | "done";
+  done_by: string | null;
+  done_at: string | null;
+};

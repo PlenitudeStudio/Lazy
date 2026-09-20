@@ -35,7 +35,9 @@ export function InventoryForm({
       const key = product.category ?? "Sans catégorie";
       map.set(key, [...(map.get(key) ?? []), product]);
     }
-    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0], "fr"));
+    return Array.from(map.entries()).sort((a, b) =>
+      a[0].localeCompare(b[0], "fr"),
+    );
   }, [visible]);
 
   const filled = Object.values(counted).filter((value) => value !== "").length;
@@ -82,20 +84,37 @@ export function InventoryForm({
             {items.map((product) => {
               const value = counted[product.id] ?? "";
               const parsed = Number.parseFloat(value.replace(",", "."));
-              const gap = value !== "" && Number.isFinite(parsed) ? parsed - product.quantity : null;
+              const gap =
+                value !== "" && Number.isFinite(parsed)
+                  ? parsed - product.quantity
+                  : null;
               return (
-                <li key={product.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <label className="min-w-0 flex-1" htmlFor={`qty_${product.id}`}>
+                <li
+                  key={product.id}
+                  className="flex items-center justify-between gap-3 py-2.5"
+                >
+                  <label
+                    className="min-w-0 flex-1"
+                    htmlFor={`qty_${product.id}`}
+                  >
                     <span className="font-medium">{product.name}</span>
                     <span className="block text-xs text-slate-500">
                       stock théorique : {product.quantity} {product.unit}
                       {gap !== null && gap !== 0 && (
-                        <span className={gap > 0 ? "ml-2 text-emerald-600" : "ml-2 text-red-600"}>
+                        <span
+                          className={
+                            gap > 0
+                              ? "ml-2 text-emerald-600"
+                              : "ml-2 text-red-600"
+                          }
+                        >
                           écart {gap > 0 ? "+" : ""}
                           {Math.round(gap * 100) / 100}
                         </span>
                       )}
-                      {gap === 0 && <span className="ml-2 text-slate-400">conforme</span>}
+                      {gap === 0 && (
+                        <span className="ml-2 text-slate-400">conforme</span>
+                      )}
                     </span>
                   </label>
                   <input
@@ -109,7 +128,10 @@ export function InventoryForm({
                     placeholder={String(product.quantity)}
                     value={value}
                     onChange={(event) =>
-                      setCounted((current) => ({ ...current, [product.id]: event.target.value }))
+                      setCounted((current) => ({
+                        ...current,
+                        [product.id]: event.target.value,
+                      }))
                     }
                   />
                 </li>
@@ -120,26 +142,26 @@ export function InventoryForm({
       ))}
 
       {visible.length === 0 && (
-        <p className="card text-sm text-slate-500">Aucun produit ne correspond à cette recherche.</p>
+        <p className="card text-sm text-slate-500">
+          Aucun produit ne correspond à cette recherche.
+        </p>
       )}
 
-      <div className="sticky bottom-16 z-10 sm:bottom-4">
-        <div className="card flex flex-wrap items-center justify-between gap-3 shadow-lg">
-          <div>
-            <p className="text-sm font-semibold">
-              {filled} produit(s) comptés sur {products.length}
-            </p>
-            <p className="text-xs text-slate-500">
-              Les produits laissés vides ne sont pas modifiés.
-            </p>
-          </div>
-          <SubmitButton
-            className="btn-primary"
-            confirm="Remplacer le stock par les quantités comptées ?"
-          >
-            Valider l&apos;inventaire
-          </SubmitButton>
+      <div className="action-bar">
+        <div>
+          <p className="text-sm font-semibold">
+            {filled} produit(s) comptés sur {products.length}
+          </p>
+          <p className="text-xs text-slate-500">
+            Les produits laissés vides ne sont pas modifiés.
+          </p>
         </div>
+        <SubmitButton
+          className="btn-primary"
+          confirm="Remplacer le stock par les quantités comptées ?"
+        >
+          Valider l&apos;inventaire
+        </SubmitButton>
       </div>
     </ActionForm>
   );
