@@ -126,6 +126,16 @@ export function auditPlanning(params: {
       }
       if (!openers.some((m) => byId.get(m.employee_id)?.skills.includes("ouverture"))) {
         issues.push(`${label} ${service} : personne n'est formé à l'ouverture.`);
+      } else {
+        // quelqu'un de formé ouvre bien, mais un collègue arrive en même temps
+        // sans la compétence : à former, ou à faire venir plus tard
+        for (const member of openers) {
+          const employee = byId.get(member.employee_id);
+          if (!employee || employee.skills.includes("ouverture")) continue;
+          issues.push(
+            `${label} ${service} : ${employee.first_name} arrive à l'ouverture (${member.start_time}) sans la compétence ouverture.`,
+          );
+        }
       }
       if (!closers.some((m) => byId.get(m.employee_id)?.skills.includes("fermeture"))) {
         issues.push(`${label} ${service} : personne n'est formé à la fermeture.`);

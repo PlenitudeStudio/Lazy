@@ -149,6 +149,34 @@ describe("generateSchedule", () => {
     expect(gaps.join(" ")).not.toContain("samedi");
   });
 
+  // Driss n'a pas la compétence ouverture : il ne doit pas commencer à l'heure
+  // d'ouverture tant que quelqu'un de formé ouvre son poste.
+  it("ne fait ouvrir que les personnes formées à l'ouverture", () => {
+    const result = run();
+    const byId = new Map(TEAM.map((e) => [e.id, e]));
+
+    for (const shift of result.shifts) {
+      if (!shift.is_opener) continue;
+      const employee = byId.get(shift.employee_id)!;
+      if (employee.skills.includes("ouverture")) continue;
+
+      // seule exception : personne d'autre ne tient ce poste à l'ouverture
+      const sameRole = result.shifts.filter(
+        (s) =>
+          s.day === shift.day &&
+          s.service === shift.service &&
+          s.role === shift.role &&
+          s.is_opener,
+      );
+      const trained = sameRole.some((s) => byId.get(s.employee_id)!.skills.includes("ouverture"));
+      expect(
+        trained,
+        `${employee.first_name} ouvre le ${shift.day} ${shift.service} (${shift.role}) sans la compétence`,
+      ).toBe(false);
+      expect(shift.role, "seul le binôme salle + plancha justifie l'exception").not.toBe("wrap");
+    }
+  });
+
   it("ne place jamais deux fois la même personne sur un même service", () => {
     const seen = new Set<string>();
     for (const shift of run().shifts) {

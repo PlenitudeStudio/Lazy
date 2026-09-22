@@ -101,6 +101,8 @@ function releaseRest(ctx: Context, employeeId: string, day: string) {
 
 /** Décalage entre deux départs successifs, en minutes. */
 const STAGGER_MINUTES = 30;
+/** Poids de la compétence « ouverture » sur le poste qui ouvre le service. */
+const OPENING_BONUS = 60;
 /** Durée moyenne d'une journée avec coupure, utilisée pour estimer les jours à travailler. */
 const SPLIT_DAY_HOURS = 9;
 const SINGLE_DAY_HOURS = 5;
@@ -210,14 +212,17 @@ export function generateSchedule(input: GenerateInput): ScheduleResult {
       continue;
     }
 
-    const chosen = bestCandidates
-      .map((e) => ({ e, s: scoreCandidate(e, slot, assignments, settings) }))
-      .sort((a, b) => b.s - a.s || a.e.first_name.localeCompare(b.e.first_name))[0].e;
-    releaseRest(ctx, chosen.id, slot.day);
-
     const coreTaken = assignments.some(
       (a) => a.day === slot.day && a.service === slot.service && a.role === slot.role && a.core,
     );
+
+    // ce poste ouvre le service : la compétence ouverture pèse lourd
+    const isOpening = slot.role !== "wrap" && !coreTaken;
+
+    const chosen = bestCandidates
+      .map((e) => ({ e, s: scoreCandidate(e, slot, assignments, settings, isOpening) }))
+      .sort((a, b) => b.s - a.s || a.e.first_name.localeCompare(b.e.first_name))[0].e;
+    releaseRest(ctx, chosen.id, slot.day);
 
     assignments.push({
       employee_id: chosen.id,
@@ -245,12 +250,16 @@ export function generateSchedule(input: GenerateInput): ScheduleResult {
       const early = toMinutes(tpl.early_start);
       const group = assignments.filter((a) => a.day === day && a.service === service && !a.manual);
       if (group.length === 0 || group.some((a) => a.start <= early)) continue;
+      // la livraison ouvre le service : on prend d'abord quelqu'un de formé
+      const trained = (id: string) =>
+        employees.find((e) => e.id === id)?.skills.includes("ouverture") ? 1 : 0;
       const target = group
         .slice()
         .sort(
           (a, b) =>
+            trained(b.employee_id) - trained(a.employee_id) ||
             deficit(b.employee_id, assignments, employees) -
-            deficit(a.employee_id, assignments, employees) ||
+              deficit(a.employee_id, assignments, employees) ||
             a.employee_id.localeCompare(b.employee_id),
         )[0];
       target.start = early;
@@ -272,6 +281,9 @@ export function generateSchedule(input: GenerateInput): ScheduleResult {
   }
 
   // --- 5. Ajustement aux heures de contrat ---------------------------------
+  // la règle d'ouverture est appliquée avant l'équilibrage pour que les heures
+  // perdues par une arrivée décalée soient rattrapées ailleurs
+  enforceOpeningSkill(assignments, employees, serviceTimes, minShift);
   rebalance(assignments, employees, ctx);
   trimOvertime(assignments, employees, minShift);
   addReinforcements(assignments, employees, ctx, minShift);
@@ -285,6 +297,9 @@ export function generateSchedule(input: GenerateInput): ScheduleResult {
       `Poste non pourvu : ${WEEKDAY_LABEL[slot.weekday].toLowerCase()} ${slot.service} — ${slot.role}.`,
     );
   }
+
+  // --- 5 ter. Ouverture réservée aux personnes formées ----------------------
+  enforceOpeningSkill(assignments, employees, serviceTimes, minShift);
 
   // --- 6. Contrôles ---------------------------------------------------------
   warnings.push(...checkCoverage(assignments, employees, serviceTimes));
@@ -617,6 +632,8 @@ function scoreCandidate(
   slot: Slot,
   assignments: Assignment[],
   settings: Settings,
+  /** Le poste ouvre le service : la personne formée est nettement préférée. */
+  isOpening = false,
 ): number {
   const mine = assignments.filter((a) => a.employee_id === employee.id);
   const planned = mine.reduce((sum, a) => sum + (a.end - a.start), 0);
@@ -631,7 +648,7 @@ function scoreCandidate(
 
   // compétences d'ouverture / fermeture pour les postes qui tiennent le service
   if (slot.role !== "wrap") {
-    if (employee.skills.includes("ouverture")) score += 12;
+    if (employee.skills.includes("ouverture")) score += isOpening ? OPENING_BONUS : 12;
     if (employee.skills.includes("fermeture")) score += 12;
   }
 
@@ -782,6 +799,46 @@ function addReinforcements(
         manual: false,
         note: "Renfort",
       });
+    }
+  }
+}
+
+/**
+ * Seules les personnes formées à l'ouverture commencent à l'heure d'ouverture.
+ * Les autres arrivent une demi-heure plus tard — sauf s'il faut absolument
+ * quelqu'un sur leur poste pour tenir le binôme salle + plancha d'ouverture,
+ * ou si personne n'est formé sur ce service (un contrôle le signale alors).
+ */
+function enforceOpeningSkill(
+  assignments: Assignment[],
+  employees: Employee[],
+  serviceTimes: Map<string, { start: number; end: number }>,
+  minShift: number,
+) {
+  const byId = new Map(employees.map((e) => [e.id, e]));
+  const trained = (a: Assignment) =>
+    byId.get(a.employee_id)?.skills.includes("ouverture") ?? false;
+
+  for (const group of groupServices(assignments, serviceTimes)) {
+    const openers = group.members.filter((a) => a.start <= group.start);
+    if (!openers.some(trained)) continue;
+
+    for (const role of ["salle", "plancha", "wrap"] as Role[]) {
+      const sameRole = openers.filter((a) => a.role === role);
+      // le binôme d'ouverture doit rester complet : si personne n'est formé sur
+      // ce poste, la première personne garde son horaire d'arrivée
+      const keep =
+        role === "wrap" || sameRole.some(trained)
+          ? null
+          : (sameRole.find((a) => a.start < group.start) ?? sameRole[0] ?? null);
+
+      for (const shift of sameRole) {
+        if (trained(shift) || shift === keep) continue;
+        // arrivée anticipée (livraison) et cases saisies à la main : on ne touche pas
+        if (shift.start < group.start || shift.manual) continue;
+        const start = shift.start + STAGGER_MINUTES;
+        if (shift.end - start >= minShift) shift.start = start;
+      }
     }
   }
 }

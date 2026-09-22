@@ -205,8 +205,10 @@ Modifiables dans **Admin → Réglages** :
 Le générateur répartit d'abord les jours de repos (pour ne pas épuiser l'effectif en début
 de semaine), pourvoit les postes en commençant par les plus difficiles à couvrir, rééquilibre
 ensuite les heures entre les salariés en dépassement et ceux en dessous de leur contrat, puis
-ajuste les heures d'arrivée et de départ. Si un poste reste vacant, il tente un dernier
-échange à l'intérieur du service (la personne formée bascule sur le poste manquant, son
+ajuste les heures d'arrivée et de départ. **Seules les personnes formées à l'ouverture
+commencent à l'heure d'ouverture** : les autres arrivent une demi-heure plus tard, sauf
+s'il faut absolument quelqu'un sur leur poste pour tenir le binôme salle + plancha. Si un
+poste reste vacant, il tente un dernier échange à l'intérieur du service (la personne formée bascule sur le poste manquant, son
 poste d'origine passe à quelqu'un d'autre).
 
 Ce qui ne peut pas être satisfait est affiché sans détour : les postes vacants dans
