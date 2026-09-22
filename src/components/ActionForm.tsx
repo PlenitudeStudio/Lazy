@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { ActionState } from "@/lib/form";
+import { useCloseModal } from "./Modal";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
@@ -29,14 +30,18 @@ export function ActionForm({
   children,
   className,
   quiet = false,
+  closeOnSuccess = false,
 }: {
   action: Action;
   children: React.ReactNode;
   className?: string;
   quiet?: boolean;
+  /** Referme la fenêtre superposée dès que l'enregistrement a réussi. */
+  closeOnSuccess?: boolean;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const submitted = useRef<FormData | null>(null);
+  const closeModal = useCloseModal();
 
   const [state, formAction] = useActionState(async (prev: ActionState, data: FormData) => {
     submitted.current = data;
@@ -46,14 +51,21 @@ export function ActionForm({
   useEffect(() => {
     if (state?.error && formRef.current && submitted.current) {
       restore(formRef.current, submitted.current);
+      return;
     }
-  }, [state]);
+    if ((state?.message || state?.warning) && closeOnSuccess && closeModal) closeModal();
+  }, [state, closeOnSuccess, closeModal]);
 
   return (
     <form ref={formRef} action={formAction} className={className}>
       {children}
       {!quiet && state?.error && (
         <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>
+      )}
+      {!quiet && state?.warning && (
+        <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          {state.warning}
+        </p>
       )}
       {!quiet && state?.message && (
         <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">

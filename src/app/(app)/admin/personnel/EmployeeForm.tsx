@@ -27,7 +27,7 @@ export function EmployeeForm({
       label={label}
       buttonClassName={buttonClassName}
     >
-      <ActionForm action={saveEmployee} className="space-y-4">
+      <ActionForm action={saveEmployee} className="space-y-4" closeOnSuccess>
         {employee && <input type="hidden" name="id" value={employee.id} />}
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -132,7 +132,7 @@ export function EmployeeForm({
       </ActionForm>
 
       {employee && (
-        <ActionForm action={deleteEmployee} className="mt-3 border-t border-slate-100 pt-3">
+        <ActionForm action={deleteEmployee} className="mt-3 border-t border-slate-100 pt-3" closeOnSuccess>
           <input type="hidden" name="id" value={employee.id} />
           <SubmitButton
             className="btn-danger w-full"

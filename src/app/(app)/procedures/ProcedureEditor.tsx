@@ -26,7 +26,7 @@ export function ProcedureEditor({
 }) {
   return (
     <Modal title={title} label={content ? "Modifier" : "Rédiger"} buttonClassName="btn-ghost btn-sm">
-      <ActionForm action={saveProcedure} className="space-y-3">
+      <ActionForm action={saveProcedure} className="space-y-3" closeOnSuccess>
         <input type="hidden" name="domain" value={domain} />
         <input type="hidden" name="section" value={section} />
         {custom && <input type="hidden" name="title" value={title} />}
@@ -52,7 +52,7 @@ export function ProcedureEditor({
       </ActionForm>
 
       {custom && (
-        <ActionForm action={deleteProcedureSection} className="mt-3 border-t border-slate-100 pt-3">
+        <ActionForm action={deleteProcedureSection} className="mt-3 border-t border-slate-100 pt-3" closeOnSuccess>
           <input type="hidden" name="domain" value={domain} />
           <input type="hidden" name="section" value={section} />
           <SubmitButton className="btn-danger w-full" confirm={`Supprimer la section « ${title} » ?`}>

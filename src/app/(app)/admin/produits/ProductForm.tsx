@@ -36,7 +36,7 @@ export function ProductForm({
       label={label}
       buttonClassName={buttonClassName}
     >
-      <ActionForm action={saveProduct} className="space-y-4">
+      <ActionForm action={saveProduct} className="space-y-4" closeOnSuccess>
         {product && <input type="hidden" name="id" value={product.id} />}
 
         <div>
@@ -134,7 +134,7 @@ export function ProductForm({
 
       {product && (
         <>
-          <ActionForm action={setStock} className="mt-4 border-t border-slate-100 pt-4">
+          <ActionForm action={setStock} className="mt-4 border-t border-slate-100 pt-4" closeOnSuccess>
             <input type="hidden" name="product_id" value={product.id} />
             <label className="label">Inventaire : quantité réellement en stock</label>
             <div className="flex gap-2">
@@ -150,7 +150,7 @@ export function ProductForm({
             </div>
           </ActionForm>
 
-          <ActionForm action={deleteProduct} className="mt-3 border-t border-slate-100 pt-3">
+          <ActionForm action={deleteProduct} className="mt-3 border-t border-slate-100 pt-3" closeOnSuccess>
             <input type="hidden" name="id" value={product.id} />
             <SubmitButton
               className="btn-danger w-full"

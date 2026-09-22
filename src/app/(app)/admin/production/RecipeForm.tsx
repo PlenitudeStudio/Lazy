@@ -14,15 +14,7 @@ function newLine(): Line {
   return { key: Math.random().toString(36).slice(2), product_id: "", quantity: "" };
 }
 
-export function RecipeForm({
-  recipe,
-  items,
-  products,
-  saveRecipe,
-  deleteRecipe,
-  label,
-  buttonClassName,
-}: {
+type Props = {
   recipe?: Recipe;
   items: RecipeItem[];
   products: Product[];
@@ -30,7 +22,30 @@ export function RecipeForm({
   deleteRecipe: Action;
   label: React.ReactNode;
   buttonClassName?: string;
-}) {
+};
+
+export function RecipeForm({ label, buttonClassName, ...fields }: Props) {
+  return (
+    <Modal
+      title={fields.recipe ? `Modifier ${fields.recipe.name}` : "Nouvelle recette"}
+      label={label}
+      buttonClassName={buttonClassName}
+    >
+      {/* Le contenu n'existe que pendant l'ouverture : les ingrédients ajoutés
+          à la main disparaissent donc à la fermeture, au lieu de réapparaître
+          à la création suivante. */}
+      <RecipeFields {...fields} />
+    </Modal>
+  );
+}
+
+function RecipeFields({
+  recipe,
+  items,
+  products,
+  saveRecipe,
+  deleteRecipe,
+}: Omit<Props, "label" | "buttonClassName">) {
   const [lines, setLines] = useState<Line[]>(
     items.length > 0
       ? items.map((item) => ({
@@ -44,12 +59,8 @@ export function RecipeForm({
   const unitOf = (productId: string) => products.find((p) => p.id === productId)?.unit ?? "";
 
   return (
-    <Modal
-      title={recipe ? `Modifier ${recipe.name}` : "Nouvelle recette"}
-      label={label}
-      buttonClassName={buttonClassName}
-    >
-      <ActionForm action={saveRecipe} className="space-y-4">
+    <>
+      <ActionForm action={saveRecipe} className="space-y-4" closeOnSuccess>
         {recipe && <input type="hidden" name="id" value={recipe.id} />}
 
         <div>
@@ -196,13 +207,17 @@ export function RecipeForm({
       </ActionForm>
 
       {recipe && (
-        <ActionForm action={deleteRecipe} className="mt-3 border-t border-slate-100 pt-3">
+        <ActionForm
+          action={deleteRecipe}
+          className="mt-3 border-t border-slate-100 pt-3"
+          closeOnSuccess
+        >
           <input type="hidden" name="id" value={recipe.id} />
           <SubmitButton className="btn-danger w-full" confirm={`Supprimer ${recipe.name} ?`}>
             Supprimer cette recette
           </SubmitButton>
         </ActionForm>
       )}
-    </Modal>
+    </>
   );
 }

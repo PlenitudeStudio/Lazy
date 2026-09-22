@@ -78,6 +78,23 @@ export async function generateWeek(_prev: ActionState, form: FormData): Promise<
     await purgeOldSchedules(settings.retention_days);
     revalidatePath("/planning");
 
+    const gaps = result.warnings.filter((w) => w.startsWith("Poste non pourvu"));
+    if (gaps.length > 0) {
+      // plusieurs fois le même poste : « samedi soir — wrap ×2 »
+      const counted = new Map<string, number>();
+      for (const gap of gaps) {
+        const label = gap.replace("Poste non pourvu : ", "").replace(/\.$/, "");
+        counted.set(label, (counted.get(label) ?? 0) + 1);
+      }
+      const listed = Array.from(counted, ([label, count]) =>
+        count > 1 ? `${label} ×${count}` : label,
+      );
+      return {
+        warning: `Planning généré, mais ${gaps.length} poste(s) restent sans personne : ${listed
+          .slice(0, 4)
+          .join(", ")}${listed.length > 4 ? "…" : ""}. Le détail est juste en dessous.`,
+      };
+    }
     return {
       message:
         result.warnings.length > 0
@@ -126,7 +143,8 @@ export async function duplicateWeek(_prev: ActionState, form: FormData): Promise
       end_time: shift.end_time,
       is_opener: shift.is_opener,
       is_closer: shift.is_closer,
-      is_manual: shift.is_manual,
+      // la copie n'est pas une retouche de cette semaine : pas de marqueur ✎
+      is_manual: false,
       note: shift.note,
     }));
 

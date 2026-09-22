@@ -113,6 +113,42 @@ describe("generateSchedule", () => {
     expect(result.warnings.filter((w) => w.startsWith("Poste non pourvu"))).toHaveLength(0);
   });
 
+  // L'équipe a les compétences pour couvrir le samedi soir (salle + plancha +
+  // wrap) mais elles sont réparties : la génération laissait un poste vide.
+  it("pourvoit le samedi soir avec une équipe aux compétences partielles", () => {
+    const team: Employee[] = [
+      employee("1", "Alice", 35, ["salle", "plancha", "ouverture", "fermeture"]),
+      employee("2", "Bilal", 35, ["salle", "plancha", "wrap", "fermeture"]),
+      employee("3", "Chloe", 35, ["plancha", "wrap", "ouverture", "fermeture"]),
+      employee("4", "Driss", 35, ["salle", "plancha", "wrap", "ouverture", "fermeture"]),
+      employee("5", "Elena", 39, ["wrap", "fermeture"]),
+      employee("6", "Farid", 25, ["wrap", "ouverture"]),
+    ];
+    const result = run({ employees: team });
+    expect(result.warnings.filter((w) => w.startsWith("Poste non pourvu"))).toHaveLength(0);
+
+    const saturday = result.shifts.filter(
+      (s) => isoWeekday(s.day) === 6 && s.service === "soir",
+    );
+    for (const role of ["salle", "plancha", "wrap"] as const) {
+      expect(saturday.filter((s) => s.role === role).length, role).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  // Une personne rappelée d'un repos de confort restait ensuite considérée en
+  // repos : elle ne pouvait plus prendre le second service de la journée.
+  it("laisse travailler les deux services à qui a été rappelé d'un repos", () => {
+    const team: Employee[] = [
+      employee("1", "Alice", 39, ["salle", "ouverture", "fermeture"]),
+      employee("2", "Bilal", 39, ["plancha", "ouverture", "fermeture"]),
+      employee("3", "Chloe", 25, ["salle", "plancha", "wrap"]),
+      employee("4", "Driss", 25, ["wrap"]),
+    ];
+    const result = run({ employees: team });
+    const gaps = result.warnings.filter((w) => w.startsWith("Poste non pourvu"));
+    expect(gaps.join(" ")).not.toContain("samedi");
+  });
+
   it("ne place jamais deux fois la même personne sur un même service", () => {
     const seen = new Set<string>();
     for (const shift of run().shifts) {

@@ -88,6 +88,17 @@ type Context = {
   optionalRest: Map<string, Set<string>>;
 };
 
+/**
+ * La personne est finalement appelée ce jour-là : le repos de confort est levé
+ * pour de bon. Sans retirer le jour des deux listes, elle restait considérée en
+ * repos pour tous les postes suivants alors qu'elle travaillait déjà.
+ */
+function releaseRest(ctx: Context, employeeId: string, day: string) {
+  if (!ctx.optionalRest.get(employeeId)?.has(day)) return;
+  ctx.optionalRest.get(employeeId)!.delete(day);
+  ctx.restDays.get(employeeId)?.delete(day);
+}
+
 /** Décalage entre deux départs successifs, en minutes. */
 const STAGGER_MINUTES = 30;
 /** Durée moyenne d'une journée avec coupure, utilisée pour estimer les jours à travailler. */
@@ -173,6 +184,7 @@ export function generateSchedule(input: GenerateInput): ScheduleResult {
   }
 
   // --- 2. Affectation : on traite en priorité les postes les plus rares -----
+  const unfilled: Slot[] = [];
   const remaining = slots.slice();
   while (remaining.length > 0) {
     let bestIndex = 0;
@@ -192,18 +204,16 @@ export function generateSchedule(input: GenerateInput): ScheduleResult {
     if (bestCandidates.length === 0) {
       // dernier recours : on rappelle quelqu'un sur un repos de confort
       bestCandidates = employees.filter((e) => isEligible(e, slot, assignments, ctx, true));
-      for (const candidate of bestCandidates) ctx.optionalRest.get(candidate.id)?.delete(slot.day);
     }
     if (bestCandidates.length === 0) {
-      warnings.push(
-        `Poste non pourvu : ${WEEKDAY_LABEL[slot.weekday].toLowerCase()} ${slot.service} — ${slot.role}.`,
-      );
+      unfilled.push(slot);
       continue;
     }
 
     const chosen = bestCandidates
       .map((e) => ({ e, s: scoreCandidate(e, slot, assignments, settings) }))
       .sort((a, b) => b.s - a.s || a.e.first_name.localeCompare(b.e.first_name))[0].e;
+    releaseRest(ctx, chosen.id, slot.day);
 
     const coreTaken = assignments.some(
       (a) => a.day === slot.day && a.service === slot.service && a.role === slot.role && a.core,
@@ -222,6 +232,9 @@ export function generateSchedule(input: GenerateInput): ScheduleResult {
       note: null,
     });
   }
+
+  // --- 2 bis. Rattrapage par échange de postes ------------------------------
+  let stillEmpty = fillRemaining(unfilled, assignments, ctx);
 
   // --- 3. Arrivée anticipée (livraison) ------------------------------------
   for (const day of days) {
@@ -262,6 +275,16 @@ export function generateSchedule(input: GenerateInput): ScheduleResult {
   rebalance(assignments, employees, ctx);
   trimOvertime(assignments, employees, minShift);
   addReinforcements(assignments, employees, ctx, minShift);
+
+  // --- 5 bis. Dernier rattrapage -------------------------------------------
+  // L'équilibrage des heures libère parfois la personne qui manquait : on
+  // repasse sur les postes vacants avant de renoncer.
+  stillEmpty = fillRemaining(stillEmpty, assignments, ctx);
+  for (const slot of stillEmpty) {
+    warnings.push(
+      `Poste non pourvu : ${WEEKDAY_LABEL[slot.weekday].toLowerCase()} ${slot.service} — ${slot.role}.`,
+    );
+  }
 
   // --- 6. Contrôles ---------------------------------------------------------
   warnings.push(...checkCoverage(assignments, employees, serviceTimes));
@@ -378,48 +401,154 @@ function planRestDays(
     .slice()
     .sort((a, b) => a.contract_hours - b.contract_hours || a.first_name.localeCompare(b.first_name));
 
-  for (const employee of ordered) {
+  const pickFor = (employee: Employee, minMargin: number | null) => {
     const mine = off.get(employee.id)!;
     const lockedDays = new Set(
       locked.filter((a) => a.employee_id === employee.id).map((a) => a.day),
     );
-    const maxWorkDays = Math.max(1, 7 - settings.min_rest_days_per_week);
+    const candidates = days
+      .filter((day) => !mine.has(day) && !lockedDays.has(day))
+      .map((day) => ({
+        day,
+        margin: margin(day, employee.id),
+        adjacent: mine.has(addDays(day, -1)) || mine.has(addDays(day, 1)) ? 1 : 0,
+      }))
+      .filter((c) => minMargin === null || c.margin >= minMargin);
+    if (candidates.length === 0) return null;
+    candidates.sort(
+      (a, b) =>
+        b.margin - a.margin ||
+        (settings.prefer_consecutive_rest ? b.adjacent - a.adjacent : 0) ||
+        a.day.localeCompare(b.day),
+    );
+    mine.add(candidates[0].day);
+    return candidates[0].day;
+  };
+
+  const maxWorkDays = Math.max(1, 7 - settings.min_rest_days_per_week);
+  const plan = ordered.map((employee) => {
+    const taken = off.get(employee.id)!.size;
     const neededWorkDays = Math.min(
       maxWorkDays,
       Math.max(1, Math.ceil(employee.contract_hours / dayHours)),
     );
-    const mandatory = Math.max(0, 7 - maxWorkDays - mine.size);
-    const optional = Math.max(0, 7 - neededWorkDays - mine.size - mandatory);
-
-    const pick = (minMargin: number | null) => {
-      const candidates = days
-        .filter((day) => !mine.has(day) && !lockedDays.has(day))
-        .map((day) => ({
-          day,
-          margin: margin(day, employee.id),
-          adjacent: mine.has(addDays(day, -1)) || mine.has(addDays(day, 1)) ? 1 : 0,
-        }))
-        .filter((c) => minMargin === null || c.margin >= minMargin);
-      if (candidates.length === 0) return null;
-      candidates.sort(
-        (a, b) =>
-          b.margin - a.margin ||
-          (settings.prefer_consecutive_rest ? b.adjacent - a.adjacent : 0) ||
-          a.day.localeCompare(b.day),
-      );
-      mine.add(candidates[0].day);
-      return candidates[0].day;
+    const mandatory = Math.max(0, 7 - maxWorkDays - taken);
+    return {
+      employee,
+      mandatory,
+      optional: Math.max(0, 7 - neededWorkDays - taken - mandatory),
     };
+  });
 
-    // repos légaux : toujours accordés
-    for (let i = 0; i < mandatory; i++) pick(null);
-    // repos de confort : seulement si l'équipe reste large ce jour-là
-    for (let i = 0; i < optional; i++) {
-      const day = pick(1);
+  // Les repos légaux d'abord, pour toute l'équipe : sinon les petits contrats
+  // prenaient leurs jours de confort avant que les autres n'aient posé leurs
+  // repos obligatoires, et un poste se retrouvait sans personne formée.
+  for (const line of plan) {
+    for (let i = 0; i < line.mandatory; i++) pickFor(line.employee, null);
+  }
+
+  // repos de confort : seulement si l'équipe reste large ce jour-là
+  for (const line of plan) {
+    for (let i = 0; i < line.optional; i++) {
+      const day = pickFor(line.employee, 1);
       if (!day) break;
-      comfort.get(employee.id)!.add(day);
+      comfort.get(line.employee.id)!.add(day);
     }
   }
+}
+
+/**
+ * Nouvelle tentative sur les postes restés vacants : d'abord une personne
+ * encore libre, sinon un échange de postes à l'intérieur du service. Sans cela
+ * un wrap du samedi soir pouvait rester non pourvu alors que l'équipe était au
+ * complet, uniquement à cause de l'ordre de remplissage.
+ */
+function fillRemaining(unfilled: Slot[], assignments: Assignment[], ctx: Context): Slot[] {
+  const stillEmpty: Slot[] = [];
+  for (const slot of unfilled) {
+    const direct = ctx.employees
+      .filter((e) => isEligible(e, slot, assignments, ctx, true))
+      .map((e) => ({ e, s: scoreCandidate(e, slot, assignments, ctx.settings) }))
+      .sort((a, b) => b.s - a.s || a.e.first_name.localeCompare(b.e.first_name))[0]?.e;
+
+    if (direct) {
+      releaseRest(ctx, direct.id, slot.day);
+      assignments.push({
+        employee_id: direct.id,
+        day: slot.day,
+        weekday: slot.weekday,
+        service: slot.service,
+        role: slot.role,
+        start: slot.start,
+        end: slot.end,
+        core:
+          slot.role !== "wrap" &&
+          !assignments.some(
+            (a) =>
+              a.day === slot.day &&
+              a.service === slot.service &&
+              a.role === slot.role &&
+              a.core,
+          ),
+        manual: false,
+        note: null,
+      });
+      continue;
+    }
+
+    if (!swapIntoSlot(slot, assignments, ctx)) stillEmpty.push(slot);
+  }
+  return stillEmpty;
+}
+
+function swapIntoSlot(slot: Slot, assignments: Assignment[], ctx: Context): boolean {
+  const byId = new Map(ctx.employees.map((e) => [e.id, e]));
+  const movable = assignments.filter(
+    (a) =>
+      a.day === slot.day &&
+      a.service === slot.service &&
+      a.role !== slot.role &&
+      !a.manual &&
+      (byId.get(a.employee_id)?.skills.includes(slot.role) ?? false),
+  );
+
+  for (const current of movable) {
+    const freed: Slot = {
+      day: current.day,
+      weekday: current.weekday,
+      service: current.service,
+      role: current.role,
+      start: current.start,
+      end: current.end,
+    };
+    const others = assignments.filter((a) => a !== current);
+    const replacement = ctx.employees
+      .filter((e) => e.id !== current.employee_id)
+      .filter((e) => isEligible(e, freed, others, ctx, true))
+      .map((e) => ({ e, s: scoreCandidate(e, freed, others, ctx.settings) }))
+      .sort((a, b) => b.s - a.s || a.e.first_name.localeCompare(b.e.first_name))[0]?.e;
+    if (!replacement) continue;
+
+    assignments.push({ ...current, employee_id: replacement.id });
+    releaseRest(ctx, replacement.id, freed.day);
+
+    current.role = slot.role;
+    current.start = slot.start;
+    current.end = slot.end;
+    current.note = null;
+    current.core =
+      slot.role !== "wrap" &&
+      !assignments.some(
+        (a) =>
+          a !== current &&
+          a.day === slot.day &&
+          a.service === slot.service &&
+          a.role === slot.role &&
+          a.core,
+      );
+    return true;
+  }
+  return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -564,7 +693,7 @@ function rebalance(assignments: Assignment[], employees: Employee[], ctx: Contex
           .sort((a, b) => excessOf(a) - excessOf(b))[0];
         if (!receiver) continue;
         shift.employee_id = receiver.id;
-        ctx.optionalRest.get(receiver.id)?.delete(shift.day);
+        releaseRest(ctx, receiver.id, shift.day);
         changed = true;
         break;
       }

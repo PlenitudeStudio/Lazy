@@ -21,8 +21,10 @@ ordinateur), sans rien installer.
 - Une ligne par salarié (prénom + heures de contrat), une colonne par jour, une dernière
   colonne **Écart** (heures planifiées − contrat) avec un **compteur cumulé** reporté de
   semaine en semaine.
-- **Modification manuelle** de n'importe quelle case : les cases retouchées sont marquées
-  ✎ et conservées lors des générations suivantes.
+- **Modification manuelle** de n'importe quelle case : la fenêtre se referme dès
+  l'enregistrement et la case retouchée est marquée ✎. Une nouvelle génération repart
+  d'une feuille blanche, sauf si l'option « Garder les cases modifiées à la main » est
+  cochée avant de générer.
 - **Duplication d'une semaine** : reprendre une semaine déjà établie comme base de travail,
   les horaires sont décalés aux bonnes dates.
 - **Publication** : tant qu'une semaine n'est pas publiée, les salariés ne la voient pas.
@@ -203,8 +205,14 @@ Modifiables dans **Admin → Réglages** :
 Le générateur répartit d'abord les jours de repos (pour ne pas épuiser l'effectif en début
 de semaine), pourvoit les postes en commençant par les plus difficiles à couvrir, rééquilibre
 ensuite les heures entre les salariés en dépassement et ceux en dessous de leur contrat, puis
-ajuste les heures d'arrivée et de départ. Ce qui ne peut pas être satisfait est affiché sous
-le tableau dans **Points de vigilance** — rien n'est masqué.
+ajuste les heures d'arrivée et de départ. Si un poste reste vacant, il tente un dernier
+échange à l'intérieur du service (la personne formée bascule sur le poste manquant, son
+poste d'origine passe à quelqu'un d'autre).
+
+Ce qui ne peut pas être satisfait est affiché sans détour : les postes vacants dans
+**Besoins non couverts**, en rouge au-dessus du tableau, avec pour chaque salarié formé la
+raison exacte (congés, indisponibilité, repos, déjà sur un autre poste du même service) ;
+les autres alertes sous le tableau dans **Points de vigilance**.
 
 ---
 
@@ -271,6 +279,8 @@ Son code PIN n'a pas été défini : *Admin → Personnel → Modifier*, saisiss
 enregistrez. La mention « code à définir » signale les comptes concernés.
 
 **Le planning laisse des postes vides**
-Les causes sont listées sous le tableau, dans **Points de vigilance** : compétence
-manquante dans l'équipe, trop d'indisponibilités ce jour-là, ou contraintes de repos trop
-strictes (modifiables dans *Admin → Réglages*).
+Le bandeau rouge **Besoins non couverts**, en haut de la page, nomme le poste et la raison
+pour chaque salarié formé : compétence manquante dans l'équipe (à cocher dans *Admin →
+Personnel*), congés, indisponibilités, ou contraintes de repos trop strictes (modifiables
+dans *Admin → Réglages*). Un salarié annoncé « disponible » peut être placé à la main en
+cliquant sur sa case.

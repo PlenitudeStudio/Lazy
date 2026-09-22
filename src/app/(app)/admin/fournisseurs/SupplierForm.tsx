@@ -27,7 +27,7 @@ export function SupplierForm({
       label={label}
       buttonClassName={buttonClassName}
     >
-      <ActionForm action={saveSupplier} className="space-y-4">
+      <ActionForm action={saveSupplier} className="space-y-4" closeOnSuccess>
         {supplier && <input type="hidden" name="id" value={supplier.id} />}
         <div>
           <label className="label">Nom</label>
@@ -78,7 +78,7 @@ export function SupplierForm({
       </ActionForm>
 
       {supplier && (
-        <ActionForm action={deleteSupplier} className="mt-3 border-t border-slate-100 pt-3">
+        <ActionForm action={deleteSupplier} className="mt-3 border-t border-slate-100 pt-3" closeOnSuccess>
           <input type="hidden" name="id" value={supplier.id} />
           <SubmitButton className="btn-danger w-full" confirm={`Supprimer ${supplier.name} ?`}>
             Supprimer ce fournisseur

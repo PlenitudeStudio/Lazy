@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+
+/** Permet à un formulaire de refermer la fenêtre qui le contient. */
+const ModalContext = createContext<(() => void) | null>(null);
+
+export function useCloseModal() {
+  return useContext(ModalContext);
+}
 
 /** Bouton qui ouvre une fenêtre modale (utilisée pour les formulaires d'édition). */
 export function Modal({
@@ -16,6 +23,7 @@ export function Modal({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
     if (!open) return;
@@ -76,7 +84,7 @@ export function Modal({
                 ✕
               </button>
             </div>
-            {children}
+            <ModalContext.Provider value={close}>{children}</ModalContext.Provider>
           </div>
         </div>
       )}

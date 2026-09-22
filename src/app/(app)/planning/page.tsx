@@ -224,6 +224,31 @@ export default async function PlanningPage({
         <NotifyTeam message={shareMessage} />
       )}
 
+      {isAdmin && visible && audit.gaps.length > 0 && (
+        <div className="no-print card border-l-4 border-red-500">
+          <h2 className="mb-1 font-semibold text-red-700">
+            Besoins non couverts ({audit.gaps.length})
+          </h2>
+          <p className="mb-2 text-xs text-slate-500">
+            Ces postes sont demandés dans Admin → Horaires &amp; besoins mais
+            personne n&apos;a pu être placé.
+          </p>
+          <ul className="space-y-2 text-sm">
+            {audit.gaps.slice(0, 12).map((gap) => (
+              <li key={gap.key}>
+                <span className="font-semibold">{gap.title}</span>
+                <span className="block text-xs text-slate-600">{gap.detail}</span>
+              </li>
+            ))}
+          </ul>
+          {audit.gaps.length > 12 && (
+            <p className="mt-2 text-xs text-slate-500">
+              … et {audit.gaps.length - 12} autre(s).
+            </p>
+          )}
+        </div>
+      )}
+
       {visible && (
         <div className="card print-compact">
           <div className="hidden print:mb-3 print:block">
@@ -372,8 +397,9 @@ export default async function PlanningPage({
             </table>
           </div>
           <p className="mt-3 text-xs text-slate-500">
-            ✎ case modifiée à la main (conservée lors des prochaines
-            générations) · Écart = heures planifiées − contrat · cumul =
+            ✎ case saisie à la main : elle n&apos;est conservée lors d&apos;une
+            nouvelle génération que si la case « Garder les cases modifiées à la
+            main » est cochée · Écart = heures planifiées − contrat · cumul =
             compteur reporté de semaine en semaine.
           </p>
         </div>

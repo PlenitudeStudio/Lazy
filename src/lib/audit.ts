@@ -1,8 +1,30 @@
-import { Availability, DayTemplate, Employee, LeaveRequest, Role, RoleNeed, Service, Shift, WEEKDAY_LABEL } from "./types";
+import {
+  Availability,
+  DayTemplate,
+  Employee,
+  LeaveRequest,
+  Role,
+  RoleNeed,
+  ROLE_LABEL,
+  Service,
+  Shift,
+  WEEKDAY_LABEL,
+} from "./types";
 import { isoWeekday, toMinutes, weekDays } from "./time";
 
+/** Poste demandé dans les réglages mais absent du planning affiché. */
+export type Gap = {
+  key: string;
+  /** « samedi 27/09 soir : wrap manquant (0/1) » */
+  title: string;
+  /** Pourquoi personne n'a pu être placé, salarié par salarié. */
+  detail: string;
+};
+
 export type Audit = {
-  /** Postes manquants, binômes incomplets, conflits avec les indisponibilités. */
+  /** Besoins non couverts : le plus grave, affiché en tête du planning. */
+  gaps: Gap[];
+  /** Binômes incomplets, conflits avec les congés et les indisponibilités. */
   issues: string[];
   hoursByEmployee: Map<string, number>;
 };
@@ -23,6 +45,7 @@ export function auditPlanning(params: {
 }): Audit {
   const { weekStart, shifts, employees, templates, needs, availabilities, leaves } = params;
   const issues: string[] = [];
+  const gaps: Gap[] = [];
   const byId = new Map(employees.map((e) => [e.id, e]));
   const hoursByEmployee = new Map<string, number>();
 
@@ -30,6 +53,33 @@ export function auditPlanning(params: {
     const minutes = toMinutes(shift.end_time) - toMinutes(shift.start_time);
     hoursByEmployee.set(shift.employee_id, (hoursByEmployee.get(shift.employee_id) ?? 0) + minutes / 60);
   }
+
+  const onLeaveThatDay = (employeeId: string, day: string) =>
+    leaves.some(
+      (l) =>
+        l.employee_id === employeeId &&
+        l.status === "approved" &&
+        day >= l.start_day &&
+        day <= l.end_day,
+    );
+
+  /** Raison pour laquelle un salarié formé n'est pas sur ce service. */
+  const reasonFor = (employee: Employee, day: string, service: Service) => {
+    const weekday = isoWeekday(day);
+    const mine = shifts.filter((s) => s.employee_id === employee.id && s.day === day);
+    const here = mine.find((s) => s.service === service);
+    if (here) return `déjà en ${ROLE_LABEL[here.role].toLowerCase()}`;
+    if (onLeaveThatDay(employee.id, day)) return "en congés payés";
+    const unavailable = availabilities.find(
+      (a) => a.employee_id === employee.id && a.day === day && (a.service === null || a.service === service),
+    );
+    if (unavailable) return "s'est déclaré indisponible";
+    if (employee.respect_fixed_rest && employee.fixed_rest_days.includes(weekday)) {
+      return "repos habituel";
+    }
+    if (mine.length > 0) return `travaille sur l'autre service`;
+    return "disponible : à placer à la main";
+  };
 
   for (const day of weekDays(weekStart)) {
     const weekday = isoWeekday(day);
@@ -46,9 +96,20 @@ export function auditPlanning(params: {
         )?.quantity;
         if (!required) continue;
         const count = members.filter((m) => m.role === role).length;
-        if (count < required) {
-          issues.push(`${label} ${service} : ${role} manquant (${count}/${required}).`);
-        }
+        if (count >= required) continue;
+
+        const skilled = employees.filter((e) => e.skills.includes(role));
+        const detail =
+          skilled.length === 0
+            ? `Aucun salarié n'a la compétence « ${ROLE_LABEL[role]} ». Cochez-la dans Admin → Personnel.`
+            : skilled
+                .map((e) => `${e.first_name} (${reasonFor(e, day, service)})`)
+                .join(" · ");
+        gaps.push({
+          key: `${day}-${service}-${role}`,
+          title: `${label} ${service} : ${ROLE_LABEL[role].toLowerCase()} manquant (${count}/${required})`,
+          detail,
+        });
       }
 
       if (members.length === 0) continue;
@@ -85,14 +146,9 @@ export function auditPlanning(params: {
         if (unavailable) {
           issues.push(`${label} ${service} : ${employee.first_name} s'est déclaré indisponible.`);
         }
-        const onLeave = leaves.some(
-          (l) =>
-            l.employee_id === member.employee_id &&
-            l.status === "approved" &&
-            day >= l.start_day &&
-            day <= l.end_day,
-        );
-        if (onLeave) issues.push(`${label} : ${employee.first_name} est en congés payés.`);
+        if (onLeaveThatDay(member.employee_id, day)) {
+          issues.push(`${label} : ${employee.first_name} est en congés payés.`);
+        }
         if (employee.respect_fixed_rest && employee.fixed_rest_days.includes(weekday)) {
           issues.push(`${label} : ${employee.first_name} est sur un jour de repos habituel.`);
         }
@@ -100,5 +156,5 @@ export function auditPlanning(params: {
     }
   }
 
-  return { issues: Array.from(new Set(issues)), hoursByEmployee };
+  return { gaps, issues: Array.from(new Set(issues)), hoursByEmployee };
 }

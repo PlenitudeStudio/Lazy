@@ -36,7 +36,7 @@ export function CellEditor({
       label={children}
       buttonClassName="w-full rounded-lg px-1 py-1 text-left transition hover:bg-brand-50"
     >
-      <ActionForm action={saveCell} className="space-y-4">
+      <ActionForm action={saveCell} className="space-y-4" closeOnSuccess>
         <input type="hidden" name="week_start" value={weekStart} />
         <input type="hidden" name="employee_id" value={employeeId} />
         <input type="hidden" name="day" value={day} />
@@ -107,8 +107,8 @@ export function CellEditor({
         })}
 
         <p className="text-xs text-slate-500">
-          Décochez les deux services pour libérer la journée. Une case modifiée à la main est conservée
-          lors des prochaines générations.
+          Décochez les deux services pour libérer la journée. La fenêtre se referme dès que la case est
+          enregistrée.
         </p>
         <SubmitButton className="btn-primary w-full">Enregistrer</SubmitButton>
       </ActionForm>

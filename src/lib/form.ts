@@ -30,7 +30,9 @@ export function intList(form: FormData, key: string): number[] {
     .filter((v) => Number.isFinite(v));
 }
 
-export type ActionState = { error?: string; message?: string } | null;
+export type ActionState =
+  | { error?: string; message?: string; /** Réussite, mais avec un avertissement. */ warning?: string }
+  | null;
 
 /**
  * Transforme une exception en message affichable dans le formulaire : sans
