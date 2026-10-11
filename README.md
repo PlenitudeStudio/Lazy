@@ -23,7 +23,9 @@ ordinateur), sans rien installer.
 - **Compteur d'heures** : à la publication d'une semaine, l'écart de chaque salarié est
   mémorisé définitivement. Le compteur affiché à côté d'une semaine est le total à la fin
   de cette semaine-là : les semaines s'additionnent au fil des plannings, et une semaine
-  déjà passée garde le compteur qu'elle avait. Repasser une semaine en brouillon la
+  déjà passée garde le compteur qu'elle avait. Tant qu'une semaine est en brouillon, une
+  seconde ligne **prévu** montre ce que le compteur deviendra une fois publiée — elle se
+  recalcule à chaque saisie d'heures, pour réguler avant de publier. Repasser une semaine en brouillon la
   ressort du compteur ; la republier ou la corriger réécrit simplement sa ligne, jamais
   deux fois. Le point de départ se saisit dans *Admin → Personnel → Compteur de départ*,
   où le total à ce jour est aussi rappelé.

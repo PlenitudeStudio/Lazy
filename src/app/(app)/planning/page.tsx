@@ -278,6 +278,10 @@ export default async function PlanningPage({
                 {employees.map((employee) => {
                   const planned = audit.hoursByEmployee.get(employee.id) ?? 0;
                   const delta = planned - employee.contract_hours;
+                  // compteur acquis (semaines publiées) et compteur prévisionnel,
+                  // mis à jour à chaque saisie tant que la semaine est en brouillon
+                  const recorded = balanceAt(employee, balances, weekStart);
+                  const projected = Math.round((recorded + delta) * 100) / 100;
                   return (
                     <tr key={employee.id} className="align-top">
                       <th className="sticky left-0 z-10 border-t border-slate-100 bg-white px-3 py-2 text-left">
@@ -370,8 +374,13 @@ export default async function PlanningPage({
                           {formatDelta(delta)}
                         </div>
                         <div className="text-[11px] text-slate-500">
-                          cumul {formatDelta(balanceAt(employee, balances, weekStart))}
+                          cumul {formatDelta(recorded)}
                         </div>
+                        {!published && (
+                          <div className="text-[11px] font-semibold text-brand-600">
+                            prévu {formatDelta(projected)}
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );
@@ -394,8 +403,9 @@ export default async function PlanningPage({
             ✎ case saisie à la main : elle n&apos;est conservée lors d&apos;une
             nouvelle génération que si la case « Garder les cases modifiées à la
             main » est cochée · Écart = heures planifiées − contrat · cumul =
-            compteur cumulé à la fin de cette semaine. Une semaine entre dans le
-            compteur au moment où elle est publiée.
+            compteur acquis, à la fin des semaines déjà publiées · prévu = ce
+            qu&apos;il deviendra une fois cette semaine publiée, recalculé à
+            chaque saisie.
           </p>
         </div>
       )}
