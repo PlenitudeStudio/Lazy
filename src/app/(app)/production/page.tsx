@@ -30,14 +30,27 @@ export default async function ProductionPlanningPage({
   const items = plan ? await listProductionItems([plan.id]) : [];
   const restock = plan ? await listRestockItems([plan.id]) : [];
 
+  // « à faire » d'un côté, « déjà fait » de l'autre : une recette réalisée ou un
+  // produit remonté peut être redemandé dans la même journée
   const planned: Record<string, PlannedRecipe> = {};
+  const doneRecipes: Record<string, number> = {};
   for (const item of items) {
-    planned[item.recipe_id] = { times: item.times, status: item.status };
+    if (item.status === "done") {
+      doneRecipes[item.recipe_id] = Math.round(((doneRecipes[item.recipe_id] ?? 0) + item.times) * 100) / 100;
+    } else {
+      planned[item.recipe_id] = { times: item.times };
+    }
   }
 
   const plannedProducts: Record<string, PlannedProduct> = {};
+  const doneProducts: Record<string, number> = {};
   for (const item of restock) {
-    plannedProducts[item.product_id] = { quantity: item.quantity, status: item.status };
+    if (item.status === "done") {
+      doneProducts[item.product_id] =
+        Math.round(((doneProducts[item.product_id] ?? 0) + item.quantity) * 100) / 100;
+    } else {
+      plannedProducts[item.product_id] = { quantity: item.quantity };
+    }
   }
 
   const productById = new Map(products.map((product) => [product.id, product]));
@@ -86,6 +99,8 @@ export default async function ProductionPlanningPage({
         products={products.filter((product) => product.is_active)}
         planned={planned}
         plannedProducts={plannedProducts}
+        doneRecipes={doneRecipes}
+        doneProducts={doneProducts}
         ingredients={ingredients}
         savePlan={savePlan}
       />

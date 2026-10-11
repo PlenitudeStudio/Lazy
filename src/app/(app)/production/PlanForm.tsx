@@ -7,8 +7,8 @@ import { Product, Recipe } from "@/lib/types";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
-export type PlannedRecipe = { times: number; status: "todo" | "done" };
-export type PlannedProduct = { quantity: number; status: "todo" | "done" };
+export type PlannedRecipe = { times: number };
+export type PlannedProduct = { quantity: number };
 
 export function PlanForm({
   day,
@@ -16,14 +16,20 @@ export function PlanForm({
   products,
   planned,
   plannedProducts,
+  doneRecipes,
+  doneProducts,
   ingredients,
   savePlan,
 }: {
   day: string;
   recipes: Recipe[];
   products: Product[];
+  /** Ce qui reste à faire : la case est cochée. */
   planned: Record<string, PlannedRecipe>;
   plannedProducts: Record<string, PlannedProduct>;
+  /** Ce qui est déjà fait aujourd'hui : simple rappel, la case reste libre. */
+  doneRecipes: Record<string, number>;
+  doneProducts: Record<string, number>;
   ingredients: Record<string, string>;
   savePlan: Action;
 }) {
@@ -47,13 +53,13 @@ export function PlanForm({
   const visibleProducts = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return products.filter((product) => {
-      // un produit déjà coché reste visible, même hors filtre
-      if (restock[product.id]) return true;
+      // un produit coché, ou déjà remonté aujourd'hui, reste visible hors filtre
+      if (restock[product.id] || doneProducts[product.id]) return true;
       if (needle && !product.name.toLowerCase().includes(needle)) return false;
       if (category && (product.category ?? "") !== category) return false;
       return true;
     });
-  }, [products, search, category, restock]);
+  }, [products, search, category, restock, doneProducts]);
 
   const restockCount = Object.values(restock).filter(Boolean).length;
 
@@ -66,7 +72,7 @@ export function PlanForm({
         <ul className="divide-y divide-slate-100">
           {recipes.map((recipe) => {
             const already = planned[recipe.id];
-            const isDone = already?.status === "done";
+            const doneTimes = doneRecipes[recipe.id] ?? 0;
             return (
               <li key={recipe.id} className="flex items-start gap-3 py-3">
                 <input
@@ -75,8 +81,7 @@ export function PlanForm({
                   value={recipe.id}
                   id={`recipe-${recipe.id}`}
                   className="mt-1 h-5 w-5 shrink-0"
-                  checked={isDone ? true : (checked[recipe.id] ?? false)}
-                  disabled={isDone}
+                  checked={checked[recipe.id] ?? false}
                   onChange={(event) =>
                     setChecked((current) => ({ ...current, [recipe.id]: event.target.checked }))
                   }
@@ -86,8 +91,10 @@ export function PlanForm({
                   {recipe.category && (
                     <span className="ml-2 chip bg-slate-100 text-slate-600">{recipe.category}</span>
                   )}
-                  {isDone && (
-                    <span className="ml-2 chip bg-emerald-100 text-emerald-700">déjà réalisée</span>
+                  {doneTimes > 0 && (
+                    <span className="ml-2 chip bg-emerald-100 text-emerald-700">
+                      déjà réalisée ×{doneTimes}
+                    </span>
                   )}
                   <span className="block text-xs text-slate-500">
                     {ingredients[recipe.id] || "aucun ingrédient renseigné"}
@@ -106,7 +113,6 @@ export function PlanForm({
                     min="0.25"
                     className="field min-w-0 px-2 py-1.5 text-sm"
                     defaultValue={already?.times ?? 1}
-                    disabled={isDone}
                   />
                 </div>
               </li>
@@ -125,7 +131,8 @@ export function PlanForm({
           <h2 className="font-semibold">Remontée de cave</h2>
           <p className="text-xs text-slate-500">
             Ce qui devra être remonté de la réserve. Le stock ne bougera qu&apos;au moment où la
-            remontée sera validée.
+            remontée sera validée. Un produit déjà remonté peut être recoché pour en remonter à
+            nouveau dans la journée.
           </p>
         </div>
 
@@ -165,7 +172,7 @@ export function PlanForm({
         <ul className="divide-y divide-slate-100">
           {visibleProducts.map((product) => {
             const already = plannedProducts[product.id];
-            const isDone = already?.status === "done";
+            const doneQuantity = doneProducts[product.id] ?? 0;
             return (
               <li key={product.id} className="flex items-center gap-3 py-2.5">
                 <input
@@ -174,16 +181,17 @@ export function PlanForm({
                   value={product.id}
                   id={`product-${product.id}`}
                   className="h-5 w-5 shrink-0"
-                  checked={isDone ? true : (restock[product.id] ?? false)}
-                  disabled={isDone}
+                  checked={restock[product.id] ?? false}
                   onChange={(event) =>
                     setRestock((current) => ({ ...current, [product.id]: event.target.checked }))
                   }
                 />
                 <label htmlFor={`product-${product.id}`} className="min-w-0 flex-1 cursor-pointer">
                   <span className="font-medium">{product.name}</span>
-                  {isDone && (
-                    <span className="ml-2 chip bg-emerald-100 text-emerald-700">déjà remonté</span>
+                  {doneQuantity > 0 && (
+                    <span className="ml-2 chip bg-emerald-100 text-emerald-700">
+                      déjà remonté : {doneQuantity} {product.unit}
+                    </span>
                   )}
                   <span className="block text-xs text-slate-500">
                     stock {product.quantity} {product.unit}
@@ -202,7 +210,6 @@ export function PlanForm({
                     min="0.01"
                     className="field min-w-0 px-2 py-1.5 text-sm"
                     defaultValue={already?.quantity ?? 1}
-                    disabled={isDone}
                   />
                   <span className="shrink-0 text-xs text-slate-400">{product.unit}</span>
                 </div>

@@ -73,7 +73,9 @@ ordinateur), sans rien installer.
 - **To Do List → Préparer une journée** : n'importe quel salarié coche les recettes à faire
   (par défaut pour le lendemain) avec leur nombre de fois, **et les produits à remonter de
   la réserve** avec leur quantité, puis valide. Une journée peut ne comporter qu'une
-  remontée de cave, sans recette.
+  remontée de cave, sans recette. La liste reste ouverte toute la journée : une recette
+  déjà réalisée ou un produit déjà remonté s'affiche en vert (« déjà remonté : 6 pièce »)
+  et sa case reste libre — la recocher en redemande, sans effacer ce qui a été fait.
 - **To Do List → Remontée de cave** : la liste de ce qui doit monter de la réserve. On coche
   ce qui est monté, on valide, et les quantités sont retirées du stock (mouvement tracé
   « Remontée de cave »). La liste se modifie et se supprime comme celle des recettes.
@@ -267,6 +269,7 @@ Ces scripts sont relançables sans risque.
 | `006_procedures.sql` | procédures cuisine et service, réalisation des recettes |
 | `007_remontee_cave.sql` | remontée de cave (To Do List → Remontée de cave) |
 | `008_compteur_heures.sql` | compteur d'heures cumulé d'une semaine sur l'autre |
+| `009_reprogrammer_journee.sql` | refaire dans la journée une recette ou une remontée déjà faite |
 
 ## 8. Dépannage
 

@@ -92,6 +92,28 @@ export async function deleteRecipe(_prev: ActionState, form: FormData): Promise<
 // --- Journée de production --------------------------------------------------
 
 /** Enregistre les recettes à préparer pour une journée. */
+/**
+ * Insère les lignes « à faire » d'une journée. Une recette déjà réalisée ou un
+ * produit déjà remonté peut être redemandé le même jour : la base l'accepte
+ * depuis la migration 009. Sans elle, l'ancien index refuse le doublon — on
+ * enregistre alors les nouveautés et on signale ce qui n'a pas pu l'être.
+ */
+async function insertPlanRows(
+  table: "production_items" | "restock_items",
+  rows: Record<string, unknown>[],
+  withoutDone: Record<string, unknown>[],
+): Promise<{ error?: string; skipped: number }> {
+  if (rows.length === 0) return { skipped: 0 };
+  const { error } = await db().from(table).insert(rows);
+  if (!error) return { skipped: 0 };
+  if (error.code !== "23505") return { error: error.message, skipped: 0 };
+
+  const skipped = rows.length - withoutDone.length;
+  if (withoutDone.length === 0) return { skipped };
+  const { error: retry } = await db().from(table).insert(withoutDone);
+  return retry ? { error: retry.message, skipped: 0 } : { skipped };
+}
+
 export async function savePlan(_prev: ActionState, form: FormData): Promise<ActionState> {
   try {
     const session = await requireSession();
@@ -138,31 +160,35 @@ export async function savePlan(_prev: ActionState, form: FormData): Promise<Acti
       .eq("status", "todo");
     if (deleteError) return { error: deleteError.message };
 
-    const rows = selected
-      .filter((entry) => !done.some((item) => item.recipe_id === entry.recipe_id))
-      .map((entry) => ({ plan_id: plan.id, recipe_id: entry.recipe_id, times: entry.times }));
-
-    if (rows.length > 0) {
-      const { error } = await db().from("production_items").insert(rows);
-      if (error) return { error: error.message };
-    }
+    const rows = selected.map((entry) => ({
+      plan_id: plan.id,
+      recipe_id: entry.recipe_id,
+      times: entry.times,
+    }));
+    const recipeInsert = await insertPlanRows(
+      "production_items",
+      rows,
+      rows.filter((row) => !done.some((item) => item.recipe_id === row.recipe_id)),
+    );
+    if (recipeInsert.error) return { error: recipeInsert.error };
 
     // remontée de cave : on ne touche pas à ce qui a déjà été remonté
     const existingRestock = await listRestockItems([plan.id]);
     const restockDone = existingRestock.filter((item) => item.status === "done");
     await db().from("restock_items").delete().eq("plan_id", plan.id).eq("status", "todo");
 
-    const restockRows = restock
-      .filter((entry) => !restockDone.some((item) => item.product_id === entry.product_id))
-      .map((entry) => ({
-        plan_id: plan.id,
-        product_id: entry.product_id,
-        quantity: entry.quantity,
-      }));
-    if (restockRows.length > 0) {
-      const { error } = await db().from("restock_items").insert(restockRows);
-      if (error) return { error: error.message };
-    }
+    const restockRows = restock.map((entry) => ({
+      plan_id: plan.id,
+      product_id: entry.product_id,
+      quantity: entry.quantity,
+    }));
+    const restockInsert = await insertPlanRows(
+      "restock_items",
+      restockRows,
+      restockRows.filter((row) => !restockDone.some((item) => item.product_id === row.product_id)),
+    );
+    if (restockInsert.error) return { error: restockInsert.error };
+    const skipped = recipeInsert.skipped + restockInsert.skipped;
 
     await db()
       .from("production_plans")
@@ -175,14 +201,21 @@ export async function savePlan(_prev: ActionState, form: FormData): Promise<Acti
     revalidatePath("/production/remontee");
 
     const parts: string[] = [];
-    if (rows.length > 0) parts.push(`${rows.length} recette(s) à réaliser`);
-    if (restockRows.length > 0) parts.push(`${restockRows.length} produit(s) à remonter de cave`);
-    return {
-      message:
-        parts.length > 0
-          ? `${parts.join(" et ")} le ${day}. Retrouvez la liste dans les onglets correspondants.`
-          : "Liste mise à jour.",
-    };
+    const addedRecipes = rows.length - recipeInsert.skipped;
+    const addedRestock = restockRows.length - restockInsert.skipped;
+    if (addedRecipes > 0) parts.push(`${addedRecipes} recette(s) à réaliser`);
+    if (addedRestock > 0) parts.push(`${addedRestock} produit(s) à remonter de cave`);
+    const summary =
+      parts.length > 0
+        ? `${parts.join(" et ")} le ${day}. Retrouvez la liste dans les onglets correspondants.`
+        : "Liste mise à jour.";
+
+    if (skipped > 0) {
+      return {
+        warning: `${summary} En revanche ${skipped} ligne(s) déjà faite(s) n'ont pas pu être reprogrammées : la mise à jour 009 de la base n'est pas encore appliquée.`,
+      };
+    }
+    return { message: summary };
   } catch (error) {
     return reportFailure(error, "production");
   }

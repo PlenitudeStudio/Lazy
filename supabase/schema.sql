@@ -357,7 +357,12 @@ create table if not exists production_items (
   constraint production_items_times_chk check (times > 0)
 );
 
-create unique index if not exists production_items_unique_idx on production_items (plan_id, recipe_id);
+-- une seule ligne « à faire » par recette, mais autant de « fait » que de
+-- passages réels : on peut reprogrammer dans la journée ce qui est déjà fait
+drop index if exists production_items_unique_idx;
+create unique index if not exists production_items_todo_idx
+  on production_items (plan_id, recipe_id)
+  where status = 'todo';
 create index if not exists production_items_status_idx on production_items (status);
 
 alter table recipes enable row level security;
@@ -462,7 +467,10 @@ create table if not exists restock_items (
   constraint restock_items_quantity_chk check (quantity > 0)
 );
 
-create unique index if not exists restock_items_unique_idx on restock_items (plan_id, product_id);
+drop index if exists restock_items_unique_idx;
+create unique index if not exists restock_items_todo_idx
+  on restock_items (plan_id, product_id)
+  where status = 'todo';
 create index if not exists restock_items_status_idx on restock_items (status);
 
 alter table restock_items enable row level security;
