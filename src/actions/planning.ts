@@ -190,15 +190,10 @@ export async function generateWeek(_prev: ActionState, form: FormData): Promise<
       return {
         warning: `Planning généré, mais ${gaps.length} poste(s) restent sans personne : ${listed
           .slice(0, 4)
-          .join(", ")}${listed.length > 4 ? "…" : ""}. Le détail est juste en dessous.`,
+          .join(", ")}${listed.length > 4 ? "…" : ""}.`,
       };
     }
-    return {
-      message:
-        result.warnings.length > 0
-          ? `Planning généré avec ${result.warnings.length} point(s) de vigilance.`
-          : "Planning généré.",
-    };
+    return { message: "Planning généré." };
   } catch (error) {
     return reportFailure(error, "planning");
   }

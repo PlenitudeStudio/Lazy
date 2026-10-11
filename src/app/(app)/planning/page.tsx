@@ -2,7 +2,6 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { getSession } from "@/lib/auth";
 import {
-  getNeeds,
   getSchedule,
   getSettings,
   getTemplates,
@@ -12,8 +11,7 @@ import {
   listShifts,
   listWeekBalances,
 } from "@/lib/queries";
-import { auditPlanning } from "@/lib/audit";
-import { balanceAt } from "@/lib/hours";
+import { balanceAt, workedHours } from "@/lib/hours";
 import {
   addDays,
   formatDayShortFr,
@@ -57,15 +55,13 @@ export default async function PlanningPage({
   const weekStart = weekStartOf(safeDay(params.semaine));
   const days = weekDays(weekStart);
 
-  const [settings, employees, templates, needs, schedule, leaves] =
-    await Promise.all([
-      getSettings(),
-      listEmployees(true),
-      getTemplates(),
-      getNeeds(),
-      getSchedule(weekStart),
-      listLeaves(),
-    ]);
+  const [settings, employees, templates, schedule, leaves] = await Promise.all([
+    getSettings(),
+    listEmployees(true),
+    getTemplates(),
+    getSchedule(weekStart),
+    listLeaves(),
+  ]);
   const availabilities = await listAvailabilities(
     weekStart,
     addDays(weekStart, 6),
@@ -89,15 +85,6 @@ export default async function PlanningPage({
       )} est en ligne :\n${protocol}://${host}/planning?semaine=${weekStart}\nBonne semaine !`
     : "";
 
-  const audit = auditPlanning({
-    weekStart,
-    shifts,
-    employees,
-    templates,
-    needs,
-    availabilities,
-    leaves,
-  });
 
   const defaults = (day: string) => {
     const weekday = isoWeekday(day);
@@ -218,31 +205,6 @@ export default async function PlanningPage({
         <NotifyTeam message={shareMessage} />
       )}
 
-      {isAdmin && visible && audit.gaps.length > 0 && (
-        <div className="no-print card border-l-4 border-red-500">
-          <h2 className="mb-1 font-semibold text-red-700">
-            Besoins non couverts ({audit.gaps.length})
-          </h2>
-          <p className="mb-2 text-xs text-slate-500">
-            Ces postes sont demandés dans Admin → Horaires &amp; besoins mais
-            personne n&apos;a pu être placé.
-          </p>
-          <ul className="space-y-2 text-sm">
-            {audit.gaps.slice(0, 12).map((gap) => (
-              <li key={gap.key}>
-                <span className="font-semibold">{gap.title}</span>
-                <span className="block text-xs text-slate-600">{gap.detail}</span>
-              </li>
-            ))}
-          </ul>
-          {audit.gaps.length > 12 && (
-            <p className="mt-2 text-xs text-slate-500">
-              … et {audit.gaps.length - 12} autre(s).
-            </p>
-          )}
-        </div>
-      )}
-
       {visible && (
         <div className="card print-compact">
           <div className="hidden print:mb-3 print:block">
@@ -276,7 +238,7 @@ export default async function PlanningPage({
               </thead>
               <tbody>
                 {employees.map((employee) => {
-                  const planned = audit.hoursByEmployee.get(employee.id) ?? 0;
+                  const planned = workedHours(shifts, employee.id);
                   const delta = planned - employee.contract_hours;
                   // compteur acquis (semaines publiées) et compteur prévisionnel,
                   // mis à jour à chaque saisie tant que la semaine est en brouillon
@@ -407,19 +369,6 @@ export default async function PlanningPage({
             qu&apos;il deviendra une fois cette semaine publiée, recalculé à
             chaque saisie.
           </p>
-        </div>
-      )}
-
-      {isAdmin && audit.issues.length > 0 && (
-        <div className="no-print card border-l-4 border-amber-400">
-          <h2 className="mb-2 font-semibold">
-            Points de vigilance ({audit.issues.length})
-          </h2>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600">
-            {audit.issues.slice(0, 20).map((issue) => (
-              <li key={issue}>{issue}</li>
-            ))}
-          </ul>
         </div>
       )}
 

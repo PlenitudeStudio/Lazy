@@ -220,10 +220,9 @@ s'il faut absolument quelqu'un sur leur poste pour tenir le binôme salle + plan
 poste reste vacant, il tente un dernier échange à l'intérieur du service (la personne formée bascule sur le poste manquant, son
 poste d'origine passe à quelqu'un d'autre).
 
-Ce qui ne peut pas être satisfait est affiché sans détour : les postes vacants dans
-**Besoins non couverts**, en rouge au-dessus du tableau, avec pour chaque salarié formé la
-raison exacte (congés, indisponibilité, repos, déjà sur un autre poste du même service) ;
-les autres alertes sous le tableau dans **Points de vigilance**.
+S'il reste des postes sans personne, le message affiché après la génération les nomme
+(« samedi soir — wrap »). Le tableau montre ensuite exactement qui travaille quand :
+les cases vides se corrigent à la main en cliquant dessus.
 
 ---
 
@@ -291,8 +290,7 @@ Son code PIN n'a pas été défini : *Admin → Personnel → Modifier*, saisiss
 enregistrez. La mention « code à définir » signale les comptes concernés.
 
 **Le planning laisse des postes vides**
-Le bandeau rouge **Besoins non couverts**, en haut de la page, nomme le poste et la raison
-pour chaque salarié formé : compétence manquante dans l'équipe (à cocher dans *Admin →
-Personnel*), congés, indisponibilités, ou contraintes de repos trop strictes (modifiables
-dans *Admin → Réglages*). Un salarié annoncé « disponible » peut être placé à la main en
-cliquant sur sa case.
+Le message affiché après la génération nomme les postes concernés. Les causes habituelles :
+compétence manquante dans l'équipe (à cocher dans *Admin → Personnel*), congés,
+indisponibilités, ou contraintes de repos trop strictes (modifiables dans *Admin →
+Réglages*). La case se remplit aussi à la main en cliquant dessus.
