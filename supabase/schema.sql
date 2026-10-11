@@ -143,6 +143,22 @@ create table if not exists shifts (
 
 alter table schedules add column if not exists balance_applied boolean not null default false;
 
+-- Compteur d'heures : un écart mémorisé par salarié et par semaine publiée.
+-- Jamais purgée, pour garder l'historique au-delà des 31 jours de plannings.
+create table if not exists week_balances (
+  id             uuid primary key default gen_random_uuid(),
+  employee_id    uuid not null references employees (id) on delete cascade,
+  week_start     date not null,
+  worked_hours   numeric not null default 0,
+  contract_hours numeric not null default 0,
+  delta_hours    numeric not null default 0,
+  updated_at     timestamptz not null default now()
+);
+
+create unique index if not exists week_balances_unique_idx
+  on week_balances (employee_id, week_start);
+create index if not exists week_balances_week_idx on week_balances (week_start);
+
 create index if not exists shifts_schedule_idx on shifts (schedule_id);
 create index if not exists shifts_day_idx on shifts (day);
 
@@ -256,7 +272,7 @@ declare t text;
 begin
   foreach t in array array[
     'settings', 'employees', 'availabilities', 'leave_requests',
-    'day_templates', 'role_needs', 'schedules', 'shifts',
+    'day_templates', 'role_needs', 'schedules', 'shifts', 'week_balances',
     'suppliers', 'products', 'stock_movements'
   ] loop
     execute format('alter table %I enable row level security', t);

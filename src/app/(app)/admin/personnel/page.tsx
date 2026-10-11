@@ -1,13 +1,14 @@
-import { listEmployees } from "@/lib/queries";
+import { listEmployees, listWeekBalances } from "@/lib/queries";
 import { deleteEmployee, saveEmployee } from "@/actions/admin";
 import { formatDelta, formatHours } from "@/lib/time";
+import { countedWeeks, currentBalance } from "@/lib/hours";
 import { SKILL_LABEL, WEEKDAY_LABEL } from "@/lib/types";
 import { EmployeeForm } from "./EmployeeForm";
 
 export const dynamic = "force-dynamic";
 
 export default async function StaffPage() {
-  const employees = await listEmployees();
+  const [employees, balances] = await Promise.all([listEmployees(), listWeekBalances()]);
 
   return (
     <div className="space-y-4">
@@ -51,7 +52,12 @@ export default async function StaffPage() {
                     ` · repos ${employee.fixed_rest_days
                       .map((d) => WEEKDAY_LABEL[d].slice(0, 3))
                       .join(", ")}${employee.respect_fixed_rest ? "" : " (non pris en compte)"}`}
-                  {` · compteur ${formatDelta(employee.hours_balance)}`}
+                  {` · compteur ${formatDelta(currentBalance(employee, balances))}`}
+                  {countedWeeks(balances, employee.id) > 0 &&
+                    ` (départ ${formatDelta(employee.hours_balance)} + ${countedWeeks(
+                      balances,
+                      employee.id,
+                    )} semaine(s) publiée(s))`}
                 </div>
               </div>
               <EmployeeForm

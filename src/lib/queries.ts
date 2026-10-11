@@ -15,6 +15,7 @@ import {
   Schedule,
   Settings,
   Shift,
+  WeekBalance,
   StockMovement,
   Supplier,
 } from "./types";
@@ -111,6 +112,17 @@ export async function getSchedule(weekStart: string): Promise<Schedule | null> {
   return (unwrap(
     await db().from("schedules").select("*").eq("week_start", weekStart).maybeSingle(),
   )) as Schedule | null;
+}
+
+/**
+ * Écarts d'heures mémorisés à la publication des semaines. Sans la migration
+ * 008, la liste est vide et le compteur se limite au compteur de départ.
+ */
+export async function listWeekBalances(upToWeek?: string): Promise<WeekBalance[]> {
+  const query = db().from("week_balances").select("*").order("week_start");
+  const result = await (upToWeek ? query.lte("week_start", upToWeek) : query);
+  if (result.error) return [];
+  return (result.data ?? []) as WeekBalance[];
 }
 
 export async function listShifts(scheduleId: string): Promise<Shift[]> {

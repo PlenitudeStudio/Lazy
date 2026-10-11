@@ -13,11 +13,13 @@ import {
   listEmployees,
   listLeaves,
   listShifts,
+  listWeekBalances,
   purgeOldSchedules,
 } from "@/lib/queries";
 import { ActionState, str } from "@/lib/form";
 import { reportFailure } from "@/lib/incidents";
-import { Role, Service, Shift } from "@/lib/types";
+import { weekDelta } from "@/lib/hours";
+import { Role, Schedule, Service, Shift } from "@/lib/types";
 import { addDays, formatDayShortFr, safeDay, toHHMM, toMinutes, weekStartOf } from "@/lib/time";
 
 async function ensureSchedule(weekStart: string): Promise<string> {
@@ -27,6 +29,101 @@ async function ensureSchedule(weekStart: string): Promise<string> {
     await db().from("schedules").insert({ week_start: weekStart }).select("id").single(),
   ) as { id: string };
   return created.id;
+}
+
+/**
+ * Mémorise l'écart d'heures de chaque salarié pour une semaine publiée. Le
+ * compteur cumulé se reconstitue ensuite en additionnant ces écarts, semaine
+ * après semaine : republier ou corriger une semaine réécrit simplement sa
+ * ligne, sans jamais compter deux fois.
+ *
+ * `schedules.balance_applied` garde son sens d'origine : « l'écart de cette
+ * semaine est logé dans le compteur de la fiche salarié ». Il ne reste vrai
+ * que sans la table `week_balances` (migration 008 non appliquée).
+ */
+async function recordWeekBalance(schedule: Schedule): Promise<string | null> {
+  const [employees, shifts] = await Promise.all([listEmployees(), listShifts(schedule.id)]);
+  const existing = await listWeekBalances(schedule.week_start);
+  const already = new Set(
+    existing.filter((b) => b.week_start === schedule.week_start).map((b) => b.employee_id),
+  );
+
+  const rows = employees.map((employee) => {
+    const { worked, delta } = weekDelta(shifts, employee);
+    return {
+      employee_id: employee.id,
+      week_start: schedule.week_start,
+      worked_hours: worked,
+      contract_hours: employee.contract_hours,
+      delta_hours: delta,
+      updated_at: new Date().toISOString(),
+    };
+  });
+
+  const { error } = await db()
+    .from("week_balances")
+    .upsert(rows, { onConflict: "employee_id,week_start" });
+  if (error) {
+    if (error.code !== "42P01") return error.message;
+    // Sans la migration 008, on retombe sur l'ancien fonctionnement : l'écart
+    // est ajouté une fois au compteur de la fiche salarié.
+    if (schedule.balance_applied) return null;
+    for (const row of rows) {
+      const employee = employees.find((e) => e.id === row.employee_id);
+      if (!employee) continue;
+      const balance = Math.round((employee.hours_balance + row.delta_hours) * 100) / 100;
+      const { error: legacyError } = await db()
+        .from("employees")
+        .update({ hours_balance: balance })
+        .eq("id", employee.id);
+      if (legacyError) return legacyError.message;
+    }
+    await db().from("schedules").update({ balance_applied: true }).eq("id", schedule.id);
+    return null;
+  }
+
+  // Semaines publiées avant la migration : leur écart est déjà inclus dans le
+  // compteur de la fiche salarié. On l'en retire une fois, pour ne pas le
+  // compter une seconde fois maintenant qu'il a sa propre ligne.
+  if (schedule.balance_applied) {
+    for (const row of rows) {
+      if (already.has(row.employee_id)) continue;
+      const employee = employees.find((e) => e.id === row.employee_id);
+      if (!employee) continue;
+      const corrected = Math.round((employee.hours_balance - row.delta_hours) * 100) / 100;
+      const { error: fixError } = await db()
+        .from("employees")
+        .update({ hours_balance: corrected })
+        .eq("id", employee.id);
+      if (fixError) return fixError.message;
+    }
+    // la semaine a maintenant sa propre ligne : elle n'est plus dans le total
+    await db().from("schedules").update({ balance_applied: false }).eq("id", schedule.id);
+  }
+  return null;
+}
+
+/**
+ * Retire une semaine du compteur : elle n'est plus officielle. Renvoie `false`
+ * si la migration 008 n'est pas appliquée — son écart est alors logé dans le
+ * compteur de la fiche salarié, d'où on ne peut pas le retirer après coup.
+ */
+async function forgetWeekBalance(weekStart: string): Promise<boolean> {
+  const { error } = await db().from("week_balances").delete().eq("week_start", weekStart);
+  return !error;
+}
+
+/** La semaine sort du compteur, marqueur hérité compris. */
+async function releaseWeekBalance(schedule: Schedule): Promise<void> {
+  if (!(await forgetWeekBalance(schedule.week_start))) return;
+  if (!schedule.balance_applied) return;
+  await db().from("schedules").update({ balance_applied: false }).eq("id", schedule.id);
+}
+
+/** Met à jour le compteur si la semaine est déjà publiée. */
+async function syncPublishedBalance(weekStart: string): Promise<void> {
+  const schedule = await getSchedule(weekStart);
+  if (schedule?.status === "published") await recordWeekBalance(schedule);
 }
 
 /** (Re)génère le planning de la semaine en conservant les cases modifiées à la main. */
@@ -76,6 +173,7 @@ export async function generateWeek(_prev: ActionState, form: FormData): Promise<
       .eq("id", scheduleId);
 
     await purgeOldSchedules(settings.retention_days);
+    await syncPublishedBalance(weekStart);
     revalidatePath("/planning");
 
     const gaps = result.warnings.filter((w) => w.startsWith("Poste non pourvu"));
@@ -152,6 +250,9 @@ export async function duplicateWeek(_prev: ActionState, form: FormData): Promise
       .from("schedules")
       .update({ status: "draft", updated_at: new Date().toISOString() })
       .eq("id", scheduleId);
+    // la copie repart en brouillon : elle ne compte pas encore
+    const targetSchedule = await getSchedule(target);
+    if (targetSchedule) await releaseWeekBalance(targetSchedule);
     revalidatePath("/planning");
 
     return {
@@ -212,6 +313,7 @@ export async function saveCell(_prev: ActionState, form: FormData): Promise<Acti
     }
 
     await db().from("schedules").update({ updated_at: new Date().toISOString() }).eq("id", scheduleId);
+    await syncPublishedBalance(weekStart);
     revalidatePath("/planning");
     return { message: rows.length > 0 ? "Case enregistrée." : "Case vidée." };
   } catch (error) {
@@ -227,31 +329,17 @@ export async function publishWeek(_prev: ActionState, form: FormData): Promise<A
     const schedule = await getSchedule(weekStart);
     if (!schedule) return { error: "Aucun planning à publier pour cette semaine." };
 
-    const [employees, shifts] = await Promise.all([listEmployees(), listShifts(schedule.id)]);
-
-    if (!schedule.balance_applied) {
-      for (const employee of employees) {
-        const minutes = shifts
-          .filter((s) => s.employee_id === employee.id)
-          .reduce((sum, s) => sum + (toMinutes(s.end_time) - toMinutes(s.start_time)), 0);
-        if (minutes === 0 && employee.contract_hours === 0) continue;
-        const delta = minutes / 60 - employee.contract_hours;
-        const balance = Math.round((employee.hours_balance + delta) * 100) / 100;
-        const { error } = await db()
-          .from("employees")
-          .update({ hours_balance: balance })
-          .eq("id", employee.id);
-        if (error) return { error: error.message };
-      }
-    }
+    const failure = await recordWeekBalance(schedule);
+    if (failure) return { error: failure };
 
     const { error } = await db()
       .from("schedules")
-      .update({ status: "published", balance_applied: true, updated_at: new Date().toISOString() })
+      .update({ status: "published", updated_at: new Date().toISOString() })
       .eq("id", schedule.id);
     if (error) return { error: error.message };
 
     revalidatePath("/planning");
+    revalidatePath("/admin/personnel");
     return { message: "Planning publié, compteurs d'heures mis à jour." };
   } catch (error) {
     return reportFailure(error, "planning");
@@ -269,8 +357,13 @@ export async function unpublishWeek(_prev: ActionState, form: FormData): Promise
       .update({ status: "draft", updated_at: new Date().toISOString() })
       .eq("id", schedule.id);
     if (error) return { error: error.message };
+
+    // la semaine sort du compteur tant qu'elle n'est pas republiée
+    await releaseWeekBalance(schedule);
+
     revalidatePath("/planning");
-    return { message: "Planning repassé en brouillon." };
+    revalidatePath("/admin/personnel");
+    return { message: "Planning repassé en brouillon, ses heures sortent du compteur." };
   } catch (error) {
     return reportFailure(error, "planning");
   }
@@ -284,7 +377,11 @@ export async function clearWeek(_prev: ActionState, form: FormData): Promise<Act
     if (!schedule) return { message: "Rien à effacer." };
     const { error } = await db().from("shifts").delete().eq("schedule_id", schedule.id);
     if (error) return { error: error.message };
+
+    await releaseWeekBalance(schedule);
+
     revalidatePath("/planning");
+    revalidatePath("/admin/personnel");
     return { message: "Semaine effacée." };
   } catch (error) {
     return reportFailure(error, "planning");

@@ -19,8 +19,14 @@ ordinateur), sans rien installer.
   poste (salle / plancha / wrap), des compétences, des contrats (15, 25, 35, 39 h…), des
   indisponibilités et des congés validés.
 - Une ligne par salarié (prénom + heures de contrat), une colonne par jour, une dernière
-  colonne **Écart** (heures planifiées − contrat) avec un **compteur cumulé** reporté de
-  semaine en semaine.
+  colonne **Écart** (heures planifiées − contrat) et, en dessous, le **compteur cumulé**.
+- **Compteur d'heures** : à la publication d'une semaine, l'écart de chaque salarié est
+  mémorisé définitivement. Le compteur affiché à côté d'une semaine est le total à la fin
+  de cette semaine-là : les semaines s'additionnent au fil des plannings, et une semaine
+  déjà passée garde le compteur qu'elle avait. Repasser une semaine en brouillon la
+  ressort du compteur ; la republier ou la corriger réécrit simplement sa ligne, jamais
+  deux fois. Le point de départ se saisit dans *Admin → Personnel → Compteur de départ*,
+  où le total à ce jour est aussi rappelé.
 - **Modification manuelle** de n'importe quelle case : la fenêtre se referme dès
   l'enregistrement et la case retouchée est marquée ✎. Une nouvelle génération repart
   d'une feuille blanche, sauf si l'option « Garder les cases modifiées à la main » est
@@ -259,6 +265,7 @@ Ces scripts sont relançables sans risque.
 | `005_fiabilite.sql` | mise à jour atomique du stock et blocage après 5 codes erronés |
 | `006_procedures.sql` | procédures cuisine et service, réalisation des recettes |
 | `007_remontee_cave.sql` | remontée de cave (To Do List → Remontée de cave) |
+| `008_compteur_heures.sql` | compteur d'heures cumulé d'une semaine sur l'autre |
 
 ## 8. Dépannage
 

@@ -104,6 +104,21 @@ export type Schedule = {
   updated_at: string;
 };
 
+/**
+ * Écart d'heures d'un salarié sur une semaine publiée. Mémorisé pour que le
+ * compteur cumulé se reconstitue semaine après semaine, même après la purge
+ * automatique des vieux plannings.
+ */
+export type WeekBalance = {
+  id: string;
+  employee_id: string;
+  week_start: string;
+  worked_hours: number;
+  contract_hours: number;
+  delta_hours: number;
+  updated_at: string;
+};
+
 export type Shift = {
   id: string;
   schedule_id: string;

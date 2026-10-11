@@ -98,7 +98,7 @@ export function EmployeeForm({
             />
           </div>
           <div>
-            <label className="label">Compteur d&apos;heures</label>
+            <label className="label">Compteur de départ</label>
             <input
               name="hours_balance"
               className="field"
@@ -106,6 +106,10 @@ export function EmployeeForm({
               step="0.25"
               defaultValue={employee?.hours_balance ?? 0}
             />
+            <p className="mt-1 text-xs text-slate-500">
+              Heures d&apos;avance ou de retard avant la première semaine publiée. Les
+              semaines publiées s&apos;y ajoutent toutes seules.
+            </p>
           </div>
           <div>
             <label className="label">Ordre d&apos;affichage</label>
