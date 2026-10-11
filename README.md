@@ -25,8 +25,9 @@ ordinateur), sans rien installer.
   l'enregistrement et la case retouchée est marquée ✎. Une nouvelle génération repart
   d'une feuille blanche, sauf si l'option « Garder les cases modifiées à la main » est
   cochée avant de générer.
-- **Duplication d'une semaine** : reprendre une semaine déjà établie comme base de travail,
-  les horaires sont décalés aux bonnes dates.
+- **Dupliquer sur la semaine suivante** : la semaine affichée est recopiée telle quelle sur
+  celle d'après, les horaires décalés de sept jours. Le bouton n'apparaît que si la semaine
+  affichée contient des horaires.
 - **Publication** : tant qu'une semaine n'est pas publiée, les salariés ne la voient pas.
   Une fois publiée, l'application prépare le message à envoyer à l'équipe (WhatsApp ou
   copier-coller), avec le lien direct vers la semaine.

@@ -113,17 +113,6 @@ export async function getSchedule(weekStart: string): Promise<Schedule | null> {
   )) as Schedule | null;
 }
 
-/** Semaines déjà enregistrées, pour proposer une duplication. */
-export async function listRecentSchedules(): Promise<Schedule[]> {
-  return (unwrap(
-    await db()
-      .from("schedules")
-      .select("*")
-      .gte("week_start", addDays(todayISO(), -42))
-      .order("week_start", { ascending: false }),
-  ) ?? []) as Schedule[];
-}
-
 export async function listShifts(scheduleId: string): Promise<Shift[]> {
   return (unwrap(
     await db().from("shifts").select("*").eq("schedule_id", scheduleId).order("day").order("start_time"),

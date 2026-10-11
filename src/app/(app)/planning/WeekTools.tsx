@@ -8,7 +8,8 @@ type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 export function WeekTools({
   weekStart,
   published,
-  sourceWeeks,
+  hasShifts,
+  nextWeekLabel,
   generateWeek,
   duplicateWeek,
   publishWeek,
@@ -17,7 +18,9 @@ export function WeekTools({
 }: {
   weekStart: string;
   published: boolean;
-  sourceWeeks: { value: string; label: string }[];
+  /** Rien à recopier tant que la semaine affichée est vide. */
+  hasShifts: boolean;
+  nextWeekLabel: string;
   generateWeek: Action;
   duplicateWeek: Action;
   publishWeek: Action;
@@ -37,21 +40,14 @@ export function WeekTools({
         </label>
       </ActionForm>
 
-      {sourceWeeks.length > 0 && (
+      {hasShifts && (
         <ActionForm action={duplicateWeek} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="week_start" value={weekStart} />
-          <select name="source_week" className="field w-auto py-2 text-sm" defaultValue={sourceWeeks[0].value}>
-            {sourceWeeks.map((week) => (
-              <option key={week.value} value={week.value}>
-                {week.label}
-              </option>
-            ))}
-          </select>
           <SubmitButton
             className="btn-ghost"
-            confirm="Recopier cette semaine ? Les horaires actuellement affichés seront remplacés."
+            confirm={`Recopier cette semaine sur celle du ${nextWeekLabel} ? Les horaires déjà enregistrés sur cette semaine-là seront remplacés.`}
           >
-            Dupliquer
+            Dupliquer sur la semaine suivante
           </SubmitButton>
         </ActionForm>
       )}

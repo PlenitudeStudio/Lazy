@@ -18,7 +18,7 @@ import {
 import { ActionState, str } from "@/lib/form";
 import { reportFailure } from "@/lib/incidents";
 import { Role, Service, Shift } from "@/lib/types";
-import { addDays, safeDay, toHHMM, toMinutes, weekStartOf } from "@/lib/time";
+import { addDays, formatDayShortFr, safeDay, toHHMM, toMinutes, weekStartOf } from "@/lib/time";
 
 async function ensureSchedule(weekStart: string): Promise<string> {
   const existing = await getSchedule(weekStart);
@@ -107,27 +107,24 @@ export async function generateWeek(_prev: ActionState, form: FormData): Promise<
 }
 
 /**
- * Recopie une semaine déjà établie sur une autre : les horaires sont décalés
- * du nombre de jours qui sépare les deux semaines.
+ * Recopie la semaine affichée sur la semaine suivante : les horaires sont
+ * décalés de sept jours.
  */
 export async function duplicateWeek(_prev: ActionState, form: FormData): Promise<ActionState> {
   try {
     await requireAdmin();
-    const target = weekStartOf(safeDay(str(form, "week_start")));
-    const source = weekStartOf(safeDay(str(form, "source_week")));
-    if (source === target) return { error: "Choisissez une autre semaine que celle affichée." };
+    const source = weekStartOf(safeDay(str(form, "week_start")));
+    const target = addDays(source, 7);
 
     const sourceSchedule = await getSchedule(source);
-    if (!sourceSchedule) return { error: "Aucun planning enregistré pour la semaine choisie." };
+    if (!sourceSchedule) return { error: "Cette semaine ne contient aucun horaire à recopier." };
 
     const sourceShifts = await listShifts(sourceSchedule.id);
     if (sourceShifts.length === 0) {
-      return { error: "La semaine choisie ne contient aucun horaire." };
+      return { error: "Cette semaine ne contient aucun horaire à recopier." };
     }
 
-    const offset = Math.round(
-      (Date.parse(`${target}T00:00:00Z`) - Date.parse(`${source}T00:00:00Z`)) / 86400000,
-    );
+    const offset = 7;
 
     const scheduleId = await ensureSchedule(target);
     const { error: deleteError } = await db().from("shifts").delete().eq("schedule_id", scheduleId);
@@ -158,7 +155,7 @@ export async function duplicateWeek(_prev: ActionState, form: FormData): Promise
     revalidatePath("/planning");
 
     return {
-      message: `${rows.length} horaires recopiés. Vérifiez les congés et indisponibilités de cette semaine avant de publier.`,
+      message: `${rows.length} horaires recopiés sur la semaine du ${formatDayShortFr(target)}. Ouvrez-la pour vérifier les congés et les indisponibilités avant de publier.`,
     };
   } catch (error) {
     return reportFailure(error, "planning");

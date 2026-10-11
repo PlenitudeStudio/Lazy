@@ -9,7 +9,6 @@ import {
   listAvailabilities,
   listEmployees,
   listLeaves,
-  listRecentSchedules,
   listShifts,
 } from "@/lib/queries";
 import { auditPlanning } from "@/lib/audit";
@@ -85,16 +84,6 @@ export default async function PlanningPage({
         addDays(weekStart, 6),
       )} est en ligne :\n${protocol}://${host}/planning?semaine=${weekStart}\nBonne semaine !`
     : "";
-
-  const sourceWeeks = isAdmin
-    ? (await listRecentSchedules())
-        .filter((s) => s.week_start !== weekStart)
-        .slice(0, 6)
-        .map((s) => ({
-          value: s.week_start,
-          label: `Semaine du ${formatDayShortFr(s.week_start)}`,
-        }))
-    : [];
 
   const audit = auditPlanning({
     weekStart,
@@ -201,7 +190,8 @@ export default async function PlanningPage({
         <WeekTools
           weekStart={weekStart}
           published={published}
-          sourceWeeks={sourceWeeks}
+          hasShifts={shifts.length > 0}
+          nextWeekLabel={formatDayShortFr(addDays(weekStart, 7))}
           generateWeek={generateWeek}
           duplicateWeek={duplicateWeek}
           publishWeek={publishWeek}
