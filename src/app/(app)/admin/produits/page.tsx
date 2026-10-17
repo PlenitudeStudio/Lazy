@@ -1,5 +1,6 @@
 import { listProductCategories, listProducts, listSuppliers } from "@/lib/queries";
 import { auditCategories } from "@/lib/categories";
+import { isLow } from "@/lib/orders";
 import {
   addCategory,
   deleteCategory,
@@ -84,7 +85,7 @@ export default async function ProductsPage() {
                   </td>
                   <td
                     className={`py-2 text-right tabular-nums ${
-                      product.quantity < product.min_quantity ? "font-semibold text-red-600" : ""
+                      isLow(product) ? "font-semibold text-red-600" : ""
                     }`}
                   >
                     {product.quantity} {product.unit}

@@ -70,15 +70,15 @@ describe("buildOrderList", () => {
     product("3", "Merguez", "b", 2, 8, 5),
   ];
 
-  it("ne retient que les fournisseurs dont c'est le jour de commande", () => {
-    const vendredi = buildOrderList(products, [METRO, BOUCHER], "2026-09-18");
+  it("peut ne retenir que les fournisseurs dont c'est le jour de commande", () => {
+    const vendredi = buildOrderList(products, [METRO, BOUCHER], "2026-09-18", true);
     expect(vendredi).toHaveLength(1);
     expect(vendredi[0].supplier.name).toBe("Metro");
     expect(vendredi[0].nextDelivery).toBe("2026-09-21");
   });
 
   it("ne liste que les produits sous le seuil, arrondis au conditionnement", () => {
-    const vendredi = buildOrderList(products, [METRO, BOUCHER], "2026-09-18");
+    const vendredi = buildOrderList(products, [METRO, BOUCHER], "2026-09-18", true);
     expect(vendredi[0].lines).toHaveLength(1);
     expect(vendredi[0].lines[0].product.name).toBe("Poulet");
     expect(vendredi[0].lines[0].missing).toBe(6);
@@ -86,17 +86,28 @@ describe("buildOrderList", () => {
     expect(vendredi[0].lines[0].packs).toBe(3);
   });
 
-  it("peut lister tous les fournisseurs à la demande", () => {
-    const tout = buildOrderList(products, [METRO, BOUCHER], "2026-09-18", true);
+  it("liste par défaut tous les fournisseurs", () => {
+    const tout = buildOrderList(products, [METRO, BOUCHER], "2026-09-18");
+    expect(tout.find((o) => o.supplier.name === "Metro")?.isOrderDay).toBe(true);
+    expect(tout.find((o) => o.supplier.name === "Boucherie")?.isOrderDay).toBe(false);
     expect(tout.map((o) => o.supplier.name)).toEqual(["Boucherie", "Metro"]);
     expect(tout[0].lines[0].toOrder).toBe(10); // 6 manquants -> 2 cartons de 5
   });
 
   it("regroupe les produits sans fournisseur", () => {
     const orphan = product("4", "Sel", null, 0, 3);
-    const tout = buildOrderList([...products, orphan], [METRO, BOUCHER], "2026-09-18", true);
+    const tout = buildOrderList([...products, orphan], [METRO, BOUCHER], "2026-09-18");
     const sans = tout.find((o) => o.supplier.name === "Sans fournisseur");
     expect(sans?.lines).toHaveLength(1);
+  });
+
+  it("inclut un produit pile au seuil, avec au moins un conditionnement", () => {
+    const pile = product("6", "Huile", "m", 6, 6, 3);
+    const zero = product("7", "Épices", "m", 0, 0);
+    const vendredi = buildOrderList([pile, zero], [METRO], "2026-09-18");
+    expect(vendredi[0].lines).toHaveLength(1);
+    expect(vendredi[0].lines[0].toOrder).toBe(3);
+    expect(vendredi[0].lines[0].packs).toBe(1);
   });
 
   it("ignore les produits désactivés", () => {

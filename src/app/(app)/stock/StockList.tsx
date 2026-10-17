@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
 import { ActionState } from "@/lib/form";
 import { Product, Supplier } from "@/lib/types";
+import { isLow } from "@/lib/orders";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
@@ -18,7 +19,7 @@ function ProductRow({
   addStock: Action;
   removeStock: Action;
 }) {
-  const low = product.quantity < product.min_quantity;
+  const low = isLow(product);
   const hasPack = product.pack_size > 1;
 
   return (
@@ -45,7 +46,7 @@ function ProductRow({
             type="number"
             step="0.1"
             min="0"
-            defaultValue={1}
+            placeholder="Qté"
             aria-label={`Quantité sortie ${product.name}`}
           />
           {hasPack && (
@@ -66,7 +67,7 @@ function ProductRow({
             type="number"
             step="0.1"
             min="0"
-            defaultValue={hasPack ? 1 : 1}
+            placeholder="Qté"
             aria-label={`Quantité reçue ${product.name}`}
           />
           {hasPack && (
@@ -102,7 +103,7 @@ export function StockList({
     return products.filter((product) => {
       if (needle && !product.name.toLowerCase().includes(needle)) return false;
       if (supplierId && product.supplier_id !== supplierId) return false;
-      if (onlyLow && product.quantity >= product.min_quantity) return false;
+      if (onlyLow && !isLow(product)) return false;
       return true;
     });
   }, [products, search, supplierId, onlyLow]);
@@ -161,7 +162,7 @@ export function StockList({
             checked={onlyLow}
             onChange={(event) => setOnlyLow(event.target.checked)}
           />
-          Uniquement sous le seuil
+          Uniquement à commander
         </label>
       </div>
 

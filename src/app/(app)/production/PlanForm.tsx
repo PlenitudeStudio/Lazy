@@ -112,7 +112,8 @@ export function PlanForm({
                     step="0.25"
                     min="0.25"
                     className="field min-w-0 px-2 py-1.5 text-sm"
-                    defaultValue={already?.times ?? 1}
+                    defaultValue={already?.times}
+                    placeholder="1"
                   />
                 </div>
               </li>
@@ -209,7 +210,8 @@ export function PlanForm({
                     step="0.01"
                     min="0.01"
                     className="field min-w-0 px-2 py-1.5 text-sm"
-                    defaultValue={already?.quantity ?? 1}
+                    defaultValue={already?.quantity}
+                    placeholder="1"
                   />
                   <span className="shrink-0 text-xs text-slate-400">{product.unit}</span>
                 </div>

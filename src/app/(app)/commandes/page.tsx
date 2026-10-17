@@ -10,14 +10,14 @@ export const dynamic = "force-dynamic";
 export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ jour?: string; tous?: string }>;
+  searchParams: Promise<{ jour?: string; jourcmd?: string }>;
 }) {
   const params = await searchParams;
   const day = safeDay(params.jour);
-  const all = params.tous === "1";
+  const onlyOrderDay = params.jourcmd === "1";
 
   const [products, suppliers] = await Promise.all([listProducts(), listSuppliers()]);
-  const orders = buildOrderList(products, suppliers, day, all);
+  const orders = buildOrderList(products, suppliers, day, onlyOrderDay);
   const fullText = orders.map((order) => orderToText(order, day)).join("\n\n");
 
   return (
@@ -37,8 +37,9 @@ export default async function OrdersPage({
       <div className="no-print">
         <h1 className="text-2xl font-bold">Commandes à passer</h1>
         <p className="text-sm text-slate-500">
-          Quantités calculées pour revenir au seuil « quantité minimale entre deux livraisons »,
-          arrondies au conditionnement d&apos;achat.
+          Tous les produits dont le stock est égal ou inférieur au seuil, regroupés par
+          fournisseur. Quantités calculées pour revenir au seuil, arrondies au conditionnement
+          d&apos;achat (au moins un conditionnement).
         </p>
       </div>
 
@@ -50,8 +51,14 @@ export default async function OrdersPage({
           <input id="jour" type="date" name="jour" className="field" defaultValue={day} />
         </div>
         <label className="flex items-center gap-2 pb-2.5 text-sm font-medium">
-          <input type="checkbox" name="tous" value="1" defaultChecked={all} className="h-4 w-4" />
-          Tous les fournisseurs
+          <input
+            type="checkbox"
+            name="jourcmd"
+            value="1"
+            defaultChecked={onlyOrderDay}
+            className="h-4 w-4"
+          />
+          Seulement les fournisseurs qui prennent commande ce jour-là
         </label>
         <button className="btn-primary" type="submit">
           Actualiser
@@ -70,9 +77,9 @@ export default async function OrdersPage({
 
       {orders.length === 0 && (
         <div className="card text-sm text-slate-500">
-          {all
-            ? "Aucun produit sous son seuil : rien à commander."
-            : "Aucun fournisseur ne prend commande ce jour-là. Cochez « tous les fournisseurs » pour voir les manques, ou renseignez les jours de commande dans Admin → Fournisseurs."}
+          {onlyOrderDay
+            ? "Rien à commander chez les fournisseurs qui prennent commande ce jour-là. Décochez le filtre pour voir tous les manques."
+            : "Aucun produit n'est au niveau de son seuil : rien à commander."}
         </div>
       )}
 
@@ -80,7 +87,14 @@ export default async function OrdersPage({
         <section key={order.supplier.id} className="card">
           <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="text-lg font-bold">{order.supplier.name}</h2>
+              <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold">
+                {order.supplier.name}
+                {order.isOrderDay && (
+                  <span className="chip bg-emerald-100 text-xs font-medium text-emerald-700">
+                    jour de commande
+                  </span>
+                )}
+              </h2>
               <p className="text-xs text-slate-500">
                 {order.supplier.contact_name && `${order.supplier.contact_name} · `}
                 {order.supplier.phone && `${order.supplier.phone} · `}

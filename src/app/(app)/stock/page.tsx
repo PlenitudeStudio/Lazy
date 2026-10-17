@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { listMovements, listProducts, listSuppliers } from "@/lib/queries";
+import { isLow } from "@/lib/orders";
 import { addStock, removeStock } from "@/actions/stock";
 import { StockList } from "./StockList";
 
@@ -21,7 +22,7 @@ export default async function StockPage() {
     listMovements(25),
   ]);
   const active = products.filter((p) => p.is_active);
-  const low = active.filter((p) => p.quantity < p.min_quantity).length;
+  const low = active.filter((p) => isLow(p)).length;
   const names = new Map(products.map((p) => [p.id, p.name]));
 
   return (
@@ -33,7 +34,7 @@ export default async function StockPage() {
             {active.length} produits suivis ·{" "}
             {low > 0 ? (
               <Link href="/commandes" className="font-semibold text-red-600">
-                {low} sous le seuil
+                {low} à commander
               </Link>
             ) : (
               "tout est au-dessus du seuil"

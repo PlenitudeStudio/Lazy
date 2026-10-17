@@ -13,10 +13,21 @@ export type OrderLine = {
 
 export type SupplierOrder = {
   supplier: Supplier;
+  /** Le jour choisi est un jour de commande de ce fournisseur. */
+  isOrderDay: boolean;
   /** Prochaine date de livraison attendue, si le fournisseur en a déclaré. */
   nextDelivery: string | null;
   lines: OrderLine[];
 };
+
+/**
+ * Un produit est « à commander » dès que son stock atteint ou passe sous son
+ * seuil. Un seuil à 0 ne déclenche rien tant que le stock n'est pas négatif.
+ */
+export function isLow(product: Pick<Product, "quantity" | "min_quantity">): boolean {
+  if (product.min_quantity <= 0) return product.quantity < product.min_quantity;
+  return product.quantity <= product.min_quantity;
+}
 
 /** Arrondi au conditionnement supérieur (carton, colis...). */
 export function roundToPack(missing: number, packSize: number): { packs: number; toOrder: number } {
@@ -42,15 +53,15 @@ export function nextDayMatching(from: string, weekdays: number[]): string | null
 
 /**
  * Construit la liste des produits à commander.
- * `day` = jour où l'on passe la commande. Par défaut on ne retient que les
- * fournisseurs dont c'est le jour de commande ; `allSuppliers` force la liste
- * complète (utile pour consulter les manques à tout moment).
+ * `day` = jour où l'on passe la commande. Par défaut tous les fournisseurs
+ * ayant un produit à commander sont listés ; `onlyOrderDay` restreint aux
+ * fournisseurs dont c'est le jour de commande.
  */
 export function buildOrderList(
   products: Product[],
   suppliers: Supplier[],
   day: string,
-  allSuppliers = false,
+  onlyOrderDay = false,
 ): SupplierOrder[] {
   const weekday = isoWeekday(day);
   const orders: SupplierOrder[] = [];
@@ -67,13 +78,17 @@ export function buildOrderList(
 
   for (const group of groups) {
     const supplier = group.supplier;
-    if (supplier && !allSuppliers && !supplier.order_days.includes(weekday)) continue;
+    if (supplier && onlyOrderDay && !supplier.order_days.includes(weekday)) continue;
 
     const lines: OrderLine[] = [];
     for (const product of group.items) {
+      if (!isLow(product)) continue;
       const missing = round2(product.min_quantity - product.quantity);
-      if (missing <= 0) continue;
-      const { packs, toOrder } = roundToPack(missing, product.pack_size);
+      // pile au seuil : on commande au moins un conditionnement
+      const { packs, toOrder } = roundToPack(
+        Math.max(missing, product.pack_size > 0 ? product.pack_size : 1),
+        product.pack_size,
+      );
       lines.push({ product, quantity: product.quantity, missing, toOrder, packs });
     }
     if (lines.length === 0) continue;
@@ -93,6 +108,7 @@ export function buildOrderList(
           note: null,
           is_active: true,
         } as Supplier),
+      isOrderDay: supplier ? supplier.order_days.includes(weekday) : false,
       nextDelivery: supplier ? nextDayMatching(day, supplier.delivery_days) : null,
       lines,
     });

@@ -54,9 +54,11 @@ ordinateur), sans rien installer.
 - **Réception** de marchandise et **sortie** quotidienne en deux clics, en unité ou en
   carton, avec historique horodaté et nominatif des mouvements.
 - **Seuil** par produit : « quantité minimale nécessaire entre deux livraisons ».
-- **Liste de commande** (Stock → Commandes) : le jour de commande de chaque fournisseur,
-  l'application liste les produits sous leur seuil, arrondit au conditionnement et affiche
-  la date de livraison attendue. Liste copiable en un clic (pour WhatsApp, SMS ou email) et
+- **Liste de commande** (Stock → Commandes) : tous les produits dont le stock est égal ou
+  inférieur au seuil s'affichent automatiquement, regroupés par fournisseur (un badge signale
+  les fournisseurs dont c'est le jour de commande, et un filtre permet de n'afficher qu'eux).
+  Les quantités sont arrondies au conditionnement (au moins un) avec la date de livraison
+  attendue. Liste copiable en un clic (pour WhatsApp, SMS ou email) et
   imprimable en PDF.
 - **Inventaire** (Stock → Inventaire) : saisie des quantités réellement comptées, avec
   l'écart affiché en direct et un récapitulatif à la validation. Les produits laissés vides
