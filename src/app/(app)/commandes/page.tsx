@@ -39,8 +39,7 @@ export default async function OrdersPage({
         <h1 className="text-2xl font-bold">Commandes à passer</h1>
         <p className="text-sm text-slate-500">
           Tous les produits dont le stock est égal ou inférieur au seuil, regroupés par
-          fournisseur. Quantités calculées pour revenir au seuil, arrondies au conditionnement
-          d&apos;achat (au moins un conditionnement).
+          fournisseur, avec leur stock actuel et leur seuil.
         </p>
       </div>
 
@@ -107,13 +106,12 @@ export default async function OrdersPage({
           </div>
 
           <div className="table-wrap">
-            <table className="w-full min-w-[520px] text-sm">
+            <table className="w-full min-w-[360px] text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
                   <th className="py-2">Produit</th>
                   <th className="py-2 text-right">Stock</th>
                   <th className="py-2 text-right">Seuil</th>
-                  <th className="py-2 text-right">À commander</th>
                 </tr>
               </thead>
               <tbody>
@@ -125,15 +123,6 @@ export default async function OrdersPage({
                     </td>
                     <td className="py-2 text-right tabular-nums text-slate-500">
                       {line.product.min_quantity} {line.product.unit}
-                    </td>
-                    <td className="py-2 text-right font-semibold tabular-nums">
-                      {line.toOrder} {line.product.unit}
-                      {line.product.pack_size > 1 && (
-                        <span className="ml-1 text-xs font-normal text-slate-500">
-                          ({line.packs} {line.product.pack_label}
-                          {line.packs > 1 ? "s" : ""})
-                        </span>
-                      )}
                     </td>
                   </tr>
                 ))}

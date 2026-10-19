@@ -54,8 +54,7 @@ ordinateur), sans rien installer.
 - **Liste de commande** (Stock → Commandes) : tous les produits dont le stock est égal ou
   inférieur au seuil s'affichent automatiquement, regroupés par fournisseur (un badge signale
   les fournisseurs dont c'est le jour de commande, et un filtre permet de n'afficher qu'eux).
-  Les quantités sont arrondies au conditionnement (au moins un) avec la date de livraison
-  attendue. Liste copiable en un clic (pour WhatsApp, SMS ou email) et
+  Chaque produit affiche son stock et son seuil, avec la date de livraison attendue. Liste copiable en un clic (pour WhatsApp, SMS ou email) et
   imprimable en PDF.
 - **Inventaire** (Stock → Inventaire) : saisie des quantités réellement comptées, avec
   l'écart affiché en direct et un récapitulatif à la validation. Les produits laissés vides
