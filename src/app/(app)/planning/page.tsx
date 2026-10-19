@@ -9,9 +9,8 @@ import {
   listEmployees,
   listLeaves,
   listShifts,
-  listWeekBalances,
 } from "@/lib/queries";
-import { balanceAt, workedHours } from "@/lib/hours";
+import { workedHours } from "@/lib/hours";
 import {
   addDays,
   formatDayShortFr,
@@ -67,8 +66,6 @@ export default async function PlanningPage({
     addDays(weekStart, 6),
   );
   const allShifts = schedule ? await listShifts(schedule.id) : [];
-  // compteur cumulé : tous les écarts mémorisés jusqu'à cette semaine incluse
-  const balances = await listWeekBalances(weekStart);
 
   // côté salarié, une semaine non publiée n'est pas consultable
   const published = schedule?.status === "published";
@@ -232,7 +229,7 @@ export default async function PlanningPage({
                     </th>
                   ))}
                   <th className="rounded-tr-lg bg-slate-50 px-3 py-2 text-center font-semibold">
-                    Écart
+                    +/−
                   </th>
                 </tr>
               </thead>
@@ -240,10 +237,6 @@ export default async function PlanningPage({
                 {employees.map((employee) => {
                   const planned = workedHours(shifts, employee.id);
                   const delta = planned - employee.contract_hours;
-                  // compteur acquis (semaines publiées) et compteur prévisionnel,
-                  // mis à jour à chaque saisie tant que la semaine est en brouillon
-                  const recorded = balanceAt(employee, balances, weekStart);
-                  const projected = Math.round((recorded + delta) * 100) / 100;
                   return (
                     <tr key={employee.id} className="align-top">
                       <th className="sticky left-0 z-10 border-t border-slate-100 bg-white px-3 py-2 text-left">
@@ -335,14 +328,6 @@ export default async function PlanningPage({
                         >
                           {formatDelta(delta)}
                         </div>
-                        <div className="text-[11px] text-slate-500">
-                          cumul {formatDelta(recorded)}
-                        </div>
-                        {!published && (
-                          <div className="text-[11px] font-semibold text-brand-600">
-                            prévu {formatDelta(projected)}
-                          </div>
-                        )}
                       </td>
                     </tr>
                   );
@@ -364,10 +349,8 @@ export default async function PlanningPage({
           <p className="mt-3 text-xs text-slate-500">
             ✎ case saisie à la main : elle n&apos;est conservée lors d&apos;une
             nouvelle génération que si la case « Garder les cases modifiées à la
-            main » est cochée · Écart = heures planifiées − contrat · cumul =
-            compteur acquis, à la fin des semaines déjà publiées · prévu = ce
-            qu&apos;il deviendra une fois cette semaine publiée, recalculé à
-            chaque saisie.
+            main » est cochée · +/− = heures planifiées cette semaine − heures
+            du contrat.
           </p>
         </div>
       )}

@@ -2,6 +2,7 @@
 
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
 import { ActionState } from "@/lib/form";
+import { PrintButton } from "@/components/PrintButton";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
@@ -66,9 +67,7 @@ export function WeekTools({
         </SubmitButton>
       </ActionForm>
 
-      <button type="button" className="btn-ghost" onClick={() => window.print()}>
-        Imprimer / PDF
-      </button>
+      <PrintButton />
     </div>
   );
 }

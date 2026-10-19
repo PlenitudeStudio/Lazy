@@ -23,11 +23,3 @@ export function CopyButton({ text, label = "Copier la liste" }: { text: string; 
     </button>
   );
 }
-
-export function PrintButton() {
-  return (
-    <button type="button" className="btn-ghost no-print" onClick={() => window.print()}>
-      Imprimer / PDF
-    </button>
-  );
-}

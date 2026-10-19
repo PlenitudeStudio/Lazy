@@ -44,10 +44,9 @@ export default async function RestockPage() {
               (a.category ?? "").localeCompare(b.category ?? "", "fr") ||
               a.product_name.localeCompare(b.product_name, "fr"),
           ),
-        done: own.filter((item) => item.status === "done"),
       };
     })
-    .filter((entry) => entry.todo.length > 0 || entry.done.length > 0);
+    .filter((entry) => entry.todo.length > 0);
 
   return (
     <div className="space-y-4">
@@ -69,7 +68,7 @@ export default async function RestockPage() {
         </div>
       )}
 
-      {days.map(({ plan, todo, done }) => (
+      {days.map(({ plan, todo }) => (
         <section key={plan.id} className="card">
           <h2 className="mb-1 font-semibold">
             {WEEKDAY_LABEL[isoWeekday(plan.day)]} {formatDayFr(plan.day, true)}
@@ -90,32 +89,6 @@ export default async function RestockPage() {
             removeRestockItem={removeRestockItem}
             clearRestockDay={clearRestockDay}
           />
-
-          {done.length > 0 && (
-            <div className="mt-3 border-t border-slate-100 pt-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Déjà remonté ({done.length})
-              </h3>
-              <ul className="mt-1 space-y-1 text-sm text-slate-500">
-                {done.map((item) => {
-                  const product = productById.get(item.product_id);
-                  return (
-                    <li key={item.id}>
-                      {product?.name ?? "Produit supprimé"} — {item.quantity} {product?.unit ?? ""}
-                      {item.done_by && ` — ${item.done_by}`}
-                      {item.done_at &&
-                        ` le ${new Date(item.done_at).toLocaleString("fr-FR", {
-                          day: "2-digit",
-                          month: "2-digit",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}`}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
         </section>
       ))}
     </div>

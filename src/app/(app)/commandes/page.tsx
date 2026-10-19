@@ -3,7 +3,8 @@ import { listProducts, listSuppliers } from "@/lib/queries";
 import { buildOrderList, orderToText } from "@/lib/orders";
 import { formatDayFr, isoWeekday, safeDay } from "@/lib/time";
 import { WEEKDAY_LABEL } from "@/lib/types";
-import { CopyButton, PrintButton } from "./CopyButton";
+import { PrintButton } from "@/components/PrintButton";
+import { CopyButton } from "./CopyButton";
 
 export const dynamic = "force-dynamic";
 

@@ -18,14 +18,11 @@ ordinateur), sans rien installer.
 - Génération automatique de la semaine à partir des horaires d'ouverture, des besoins par
   poste (salle / plancha / wrap), des compétences, des contrats (15, 25, 35, 39 h…), des
   indisponibilités et des congés validés.
-- Une ligne par salarié (prénom + heures de contrat), une colonne par jour, une dernière
-  colonne **Écart** (heures planifiées − contrat) et, en dessous, le **compteur cumulé**.
+- Une ligne par salarié (prénom + heures de contrat), une colonne par jour et une dernière
+  colonne **+/−** : les heures planifiées de la semaine affichée moins celles du contrat.
 - **Compteur d'heures** : à la publication d'une semaine, l'écart de chaque salarié est
-  mémorisé définitivement. Le compteur affiché à côté d'une semaine est le total à la fin
-  de cette semaine-là : les semaines s'additionnent au fil des plannings, et une semaine
-  déjà passée garde le compteur qu'elle avait. Tant qu'une semaine est en brouillon, une
-  seconde ligne **prévu** montre ce que le compteur deviendra une fois publiée — elle se
-  recalcule à chaque saisie d'heures, pour réguler avant de publier. Repasser une semaine en brouillon la
+  mémorisé définitivement et les semaines s'additionnent au fil des plannings (le planning
+  n'affiche que le +/− de la semaine, le total est dans Admin → Personnel). Repasser une semaine en brouillon la
   ressort du compteur ; la republier ou la corriger réécrit simplement sa ligne, jamais
   deux fois. Le point de départ se saisit dans *Admin → Personnel → Compteur de départ*,
   où le total à ce jour est aussi rappelé.
@@ -80,10 +77,11 @@ ordinateur), sans rien installer.
   et sa case reste libre — la recocher en redemande, sans effacer ce qui a été fait.
 - **To Do List → Remontée de cave** : la liste de ce qui doit monter de la réserve. On coche
   ce qui est monté, on valide, et les quantités sont retirées du stock (mouvement tracé
-  « Remontée de cave »). La liste se modifie et se supprime comme celle des recettes.
+  « Remontée de cave »). Ce qui est validé disparaît de la liste. La liste se modifie et se supprime comme celle des recettes.
 - **To Do List → Production à réaliser** : la cuisine coche ce qui a été fait et valide ;
   les ingrédients sont alors retirés du stock, multipliés par le nombre de réalisations,
-  et chaque mouvement est tracé au nom de la personne connectée.
+  et chaque mouvement est tracé au nom de la personne connectée. Ce qui est validé
+  disparaît de la liste.
 - Le bouton **Modifier la liste** permet, tant qu'une recette n'a pas été réalisée, de
   changer son nombre de fois, de la retirer, d'en ajouter d'autres ou de supprimer toute
   la journée. Ce qui a déjà été réalisé n'est jamais modifiable.
