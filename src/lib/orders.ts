@@ -117,17 +117,3 @@ export function buildOrderList(
   orders.sort((a, b) => a.supplier.name.localeCompare(b.supplier.name, "fr"));
   return orders;
 }
-
-/** Rend la commande sous forme de texte, prêt à copier ou à envoyer. */
-export function orderToText(order: SupplierOrder, day: string): string {
-  const lines = order.lines.map((line) => {
-    const pack =
-      line.product.pack_size > 1
-        ? ` (${line.packs} ${line.product.pack_label}${line.packs > 1 ? "s" : ""})`
-        : "";
-    return `- ${line.product.name} : ${line.toOrder} ${line.product.unit}${pack}`;
-  });
-  const header = `Commande ${order.supplier.name} — ${day}`;
-  const delivery = order.nextDelivery ? `\nLivraison souhaitée : ${order.nextDelivery}` : "";
-  return `${header}${delivery}\n\n${lines.join("\n")}`;
-}

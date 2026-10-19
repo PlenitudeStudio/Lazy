@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { listProducts, listSuppliers } from "@/lib/queries";
-import { buildOrderList, orderToText } from "@/lib/orders";
+import { buildOrderList } from "@/lib/orders";
 import { formatDayFr, isoWeekday, safeDay } from "@/lib/time";
 import { WEEKDAY_LABEL } from "@/lib/types";
 import { PrintButton } from "@/components/PrintButton";
-import { CopyButton } from "./CopyButton";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +18,6 @@ export default async function OrdersPage({
 
   const [products, suppliers] = await Promise.all([listProducts(), listSuppliers()]);
   const orders = buildOrderList(products, suppliers, day, onlyOrderDay);
-  const fullText = orders.map((order) => orderToText(order, day)).join("\n\n");
 
   return (
     <div className="space-y-4">
@@ -63,12 +61,7 @@ export default async function OrdersPage({
         <button className="btn-primary" type="submit">
           Actualiser
         </button>
-        {orders.length > 0 && (
-          <>
-            <CopyButton text={fullText} label="Tout copier" />
-            <PrintButton />
-          </>
-        )}
+        {orders.length > 0 && <PrintButton />}
       </form>
 
       <p className="hidden text-sm print:block">
@@ -102,7 +95,6 @@ export default async function OrdersPage({
                 {order.nextDelivery && ` · livraison prévue le ${formatDayFr(order.nextDelivery, true)}`}
               </p>
             </div>
-            <CopyButton text={orderToText(order, day)} />
           </div>
 
           <div className="table-wrap">
