@@ -67,7 +67,7 @@ export function WeekTools({
         </SubmitButton>
       </ActionForm>
 
-      <PrintButton />
+      <PrintButton fitToPage="landscape" />
     </div>
   );
 }

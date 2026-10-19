@@ -61,4 +61,111 @@ body {
   .print-compact table {
     font-size: 10px;
   }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .min-h-screen {
+    min-height: 0 !important;
+  }
+}
+
+/*
+ * Copie de la page préparée pour l'impression (cadre invisible, voir
+ * PrintButton) : mêmes règles qu'à l'impression, appliquées à l'écran pour
+ * pouvoir mesurer la page et la réduire à une seule feuille.
+ */
+html.print-frame body {
+  background: #fff;
+}
+html.print-frame .no-print {
+  display: none !important;
+}
+html.print-frame .print\:block {
+  display: block !important;
+}
+html.print-frame main {
+  max-width: none !important;
+  padding: 0 !important;
+}
+html.print-frame .min-h-screen {
+  min-height: 0 !important;
+}
+html.print-frame .card {
+  box-shadow: none;
+  padding: 0;
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+/* Planning : un tableau compact qui tient en largeur sur une feuille paysage */
+@media print {
+  .print-fit .table-wrap {
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .print-fit table {
+    min-width: 0 !important;
+    width: 100% !important;
+    table-layout: fixed;
+    font-size: 10px !important;
+  }
+  .print-fit th,
+  .print-fit td {
+    position: static !important;
+    padding: 2px 3px !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+  }
+  .print-fit table * {
+    font-size: inherit !important;
+    line-height: 1.2 !important;
+  }
+  .print-fit .chip {
+    padding: 0 3px;
+    font-size: 8px !important;
+  }
+  .print-fit .leading-tight {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+  .print-fit * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+html.print-frame .print-fit .table-wrap {
+  overflow: visible !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.print-frame .print-fit table {
+  min-width: 0 !important;
+  width: 100% !important;
+  table-layout: fixed;
+  font-size: 10px !important;
+}
+html.print-frame .print-fit th,
+html.print-frame .print-fit td {
+  position: static !important;
+  padding: 2px 3px !important;
+  border: 1px solid #cbd5e1 !important;
+}
+html.print-frame .print-fit table * {
+  font-size: inherit !important;
+  line-height: 1.2 !important;
+}
+html.print-frame .print-fit .chip {
+  padding: 0 3px;
+  font-size: 8px !important;
+}
+html.print-frame .print-fit .leading-tight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
 }

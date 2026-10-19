@@ -203,7 +203,9 @@ export default async function PlanningPage({
       )}
 
       {visible && (
-        <div className="card print-compact">
+        <div className="card print-compact print-fit">
+          {/* le planning s'imprime sur une seule feuille A4 en paysage */}
+          <style>{"@media print { @page { size: A4 landscape; margin: 8mm; } }"}</style>
           <div className="hidden print:mb-3 print:block">
             <h2 className="text-lg font-bold">
               {settings.restaurant_name} — semaine du{" "}
@@ -214,7 +216,7 @@ export default async function PlanningPage({
             <table className="w-full min-w-[860px] border-separate border-spacing-0 text-sm">
               <thead>
                 <tr>
-                  <th className="sticky left-0 z-10 rounded-tl-lg bg-slate-50 px-3 py-2 text-left font-semibold">
+                  <th className="sticky left-0 z-10 w-[13%] rounded-tl-lg bg-slate-50 px-3 py-2 text-left font-semibold">
                     Salarié
                   </th>
                   {days.map((day) => (
@@ -228,7 +230,7 @@ export default async function PlanningPage({
                       </div>
                     </th>
                   ))}
-                  <th className="rounded-tr-lg bg-slate-50 px-3 py-2 text-center font-semibold">
+                  <th className="w-[7%] rounded-tr-lg bg-slate-50 px-3 py-2 text-center font-semibold">
                     +/−
                   </th>
                 </tr>
