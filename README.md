@@ -296,3 +296,7 @@ Le message affiché après la génération nomme les postes concernés. Les caus
 compétence manquante dans l'équipe (à cocher dans *Admin → Personnel*), congés,
 indisponibilités, ou contraintes de repos trop strictes (modifiables dans *Admin →
 Réglages*). La case se remplit aussi à la main en cliquant dessus.
+
+---
+
+Audit technique et légal en vue de la commercialisation : [docs/AUDIT-COMMERCIALISATION.md](docs/AUDIT-COMMERCIALISATION.md).
