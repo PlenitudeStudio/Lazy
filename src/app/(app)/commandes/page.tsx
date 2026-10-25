@@ -38,7 +38,7 @@ export default async function OrdersPage({
       </div>
 
       <form className="card no-print flex flex-wrap items-end gap-3" method="get">
-        <div>
+        <div className="min-w-0 flex-1 basis-40">
           <label className="label" htmlFor="jour">
             Jour de commande
           </label>

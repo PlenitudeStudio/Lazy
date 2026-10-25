@@ -11,6 +11,29 @@ body {
 }
 
 @layer base {
+  /*
+   * Safari iOS donne aux champs date une largeur minimale propre qui les fait
+   * déborder de leur cadre, et une hauteur différente quand ils sont vides.
+   * (@supports -webkit-touch-callout : ne cible que les iPhone et iPad.)
+   */
+  @supports (-webkit-touch-callout: none) {
+    input[type="date"],
+    input[type="time"] {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      min-width: 0;
+      max-width: 100%;
+      height: 2.875rem;
+      text-align: left;
+    }
+    input[type="date"]::-webkit-date-and-time-value,
+    input[type="time"]::-webkit-date-and-time-value {
+      text-align: left;
+      margin: 0;
+    }
+  }
+
   h1,
   h2 {
     @apply font-display;
@@ -128,7 +151,7 @@ html.print-frame .card {
 
 /* Planning : un tableau compact qui tient en largeur sur une feuille paysage */
 @media print {
-  .print-fit .table-wrap {
+  .print-fit .table-scroll {
     overflow: visible !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -166,7 +189,7 @@ html.print-frame .card {
     print-color-adjust: exact;
   }
 }
-html.print-frame .print-fit .table-wrap {
+html.print-frame .print-fit .table-scroll {
   overflow: visible !important;
   margin: 0 !important;
   padding: 0 !important;

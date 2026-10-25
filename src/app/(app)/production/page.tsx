@@ -77,7 +77,7 @@ export default async function ProductionPlanningPage({
       </div>
 
       <form className="card flex flex-wrap items-end gap-3" method="get">
-        <div>
+        <div className="min-w-0 flex-1 basis-40">
           <label className="label" htmlFor="jour">
             Journée concernée
           </label>

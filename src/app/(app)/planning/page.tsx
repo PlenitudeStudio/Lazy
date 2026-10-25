@@ -280,11 +280,12 @@ export default async function PlanningPage({
               {formatDayShortFr(weekStart)}
             </h2>
           </div>
-          <div className="table-wrap">
+          {/* pas de marge intérieure : la colonne des prénoms reste collée au bord */}
+          <div className="table-scroll -mx-4 overflow-x-auto sm:mx-0">
             <table className="w-full min-w-[860px] border-separate border-spacing-0 text-sm">
               <thead>
                 <tr>
-                  <th className="sticky left-0 z-10 w-[13%] rounded-tl-lg bg-slate-50 px-3 py-2 text-left font-semibold">
+                  <th className="sticky left-0 z-10 w-[13%] bg-slate-50 px-3 shadow-[1px_0_0_#E2D3A8] py-2 text-left font-semibold">
                     Salarié
                   </th>
                   {days.map((day) => (
@@ -309,7 +310,7 @@ export default async function PlanningPage({
                   const delta = planned - employee.contract_hours;
                   return (
                     <tr key={employee.id} className="align-top">
-                      <th className="sticky left-0 z-10 border-t border-slate-100 bg-white px-3 py-2 text-left">
+                      <th className="sticky left-0 z-10 border-t border-slate-100 bg-slate-50 px-3 shadow-[1px_0_0_#E2D3A8] py-2 text-left">
                         <div className="font-semibold">
                           {employee.first_name}
                         </div>
