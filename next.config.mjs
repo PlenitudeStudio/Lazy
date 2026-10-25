@@ -3,6 +3,11 @@ const nextConfig = {
   reactStrictMode: true,
   // l'en-tête révèle la technologie employée, sans utilité pour les visiteurs
   poweredByHeader: false,
+  experimental: {
+    // une page déjà ouverte se réaffiche instantanément pendant 30 s quand on
+    // revient dessus (toute modification enregistrée la rafraîchit aussitôt)
+    staleTimes: { dynamic: 30 },
+  },
   async headers() {
     return [
       {

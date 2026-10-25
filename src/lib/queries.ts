@@ -131,6 +131,22 @@ export async function listShifts(scheduleId: string): Promise<Shift[]> {
   ) ?? []) as Shift[];
 }
 
+/**
+ * Horaires d'une semaine, lus par date : la requête part en même temps que
+ * celle du planning au lieu d'attendre son identifiant.
+ */
+export async function listShiftsForWeek(weekStart: string): Promise<Shift[]> {
+  return (unwrap(
+    await db()
+      .from("shifts")
+      .select("*")
+      .gte("day", weekStart)
+      .lte("day", addDays(weekStart, 6))
+      .order("day")
+      .order("start_time"),
+  ) ?? []) as Shift[];
+}
+
 export async function listSuppliers(): Promise<Supplier[]> {
   return (unwrap(await db().from("suppliers").select("*").order("name")) ?? []) as Supplier[];
 }

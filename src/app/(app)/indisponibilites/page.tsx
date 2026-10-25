@@ -31,10 +31,22 @@ export default async function AvailabilityPage({
 }) {
   const session = await getSession();
   const params = await searchParams;
-  const employees = await listEmployees(true);
+  const isAdmin = session?.role === "admin";
+  const firstWeek = weekStartOf(todayISO());
+  const horizon = addDays(firstWeek, 27);
+  const knownId = session?.role === "employee" ? session.id : params.salarie || "";
 
-  const employeeId =
-    session?.role === "employee" ? session.id : params.salarie || employees[0]?.id || "";
+  // tout part en même temps : un seul aller-retour vers la base
+  const [employees, ownAvailabilities, ownLeaves, teamAvailabilities, teamLeaves] =
+    await Promise.all([
+      listEmployees(true),
+      knownId ? listAvailabilitiesFor(knownId) : null,
+      knownId ? listLeavesFor(knownId) : null,
+      isAdmin ? listAvailabilities(firstWeek, horizon) : null,
+      isAdmin ? listLeaves() : null,
+    ]);
+
+  const employeeId = knownId || employees[0]?.id || "";
 
   if (!employeeId) {
     return (
@@ -46,20 +58,17 @@ export default async function AvailabilityPage({
     );
   }
 
-  const [availabilities, leaves] = await Promise.all([
-    listAvailabilitiesFor(employeeId),
-    listLeavesFor(employeeId),
-  ]);
+  // seul cas en deux temps : le gérant arrive sans salarié choisi
+  const [availabilities, leaves] =
+    ownAvailabilities && ownLeaves
+      ? [ownAvailabilities, ownLeaves]
+      : await Promise.all([listAvailabilitiesFor(employeeId), listLeavesFor(employeeId)]);
 
   // Récapitulatif des 4 prochaines semaines : l'admin voit toute l'équipe,
   // un salarié ne voit que ses propres demandes.
-  const isAdmin = session?.role === "admin";
-  const firstWeek = weekStartOf(todayISO());
-  const horizon = addDays(firstWeek, 27);
-  const recapAvailabilities = isAdmin
-    ? await listAvailabilities(firstWeek, horizon)
-    : availabilities.filter((a) => a.day >= firstWeek && a.day <= horizon);
-  const recapLeaves = (isAdmin ? await listLeaves() : leaves).filter(
+  const recapAvailabilities =
+    teamAvailabilities ?? availabilities.filter((a) => a.day >= firstWeek && a.day <= horizon);
+  const recapLeaves = (teamLeaves ?? leaves).filter(
     (l) => l.end_day >= firstWeek && l.start_day <= horizon,
   );
   const names = new Map(employees.map((e) => [e.id, e.first_name]));

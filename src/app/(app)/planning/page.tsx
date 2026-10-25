@@ -8,7 +8,7 @@ import {
   listAvailabilities,
   listEmployees,
   listLeaves,
-  listShifts,
+  listShiftsForWeek,
 } from "@/lib/queries";
 import { workedHours } from "@/lib/hours";
 import {
@@ -67,18 +67,20 @@ export default async function PlanningPage({
   const weekStart = weekStartOf(safeDay(params.semaine));
   const days = weekDays(weekStart);
 
-  const [settings, employees, templates, schedule, leaves] = await Promise.all([
-    getSettings(),
-    listEmployees(true),
-    getTemplates(),
-    getSchedule(weekStart),
-    listLeaves(),
-  ]);
-  const availabilities = await listAvailabilities(
-    weekStart,
-    addDays(weekStart, 6),
-  );
-  const allShifts = schedule ? await listShifts(schedule.id) : [];
+  // tout part en même temps : un seul aller-retour vers la base
+  const [settings, employees, templates, schedule, leaves, availabilities, weekShifts] =
+    await Promise.all([
+      getSettings(),
+      listEmployees(true),
+      getTemplates(),
+      getSchedule(weekStart),
+      listLeaves(),
+      listAvailabilities(weekStart, addDays(weekStart, 6)),
+      listShiftsForWeek(weekStart),
+    ]);
+  const allShifts = schedule
+    ? weekShifts.filter((shift) => shift.schedule_id === schedule.id)
+    : [];
 
   // côté salarié, une semaine non publiée n'est pas consultable
   const published = schedule?.status === "published";
