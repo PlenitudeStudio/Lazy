@@ -268,7 +268,7 @@ export default async function PlanningPage({
         <PlanningViews
           tabs={dayTabs}
           initialDay={days.includes(todayISO()) ? todayISO() : days[0]}
-          defaultView={isAdmin ? "week" : "day"}
+          dayView={!isAdmin}
           myHours={myHours}
           week={
         <div className="card print-compact print-fit">

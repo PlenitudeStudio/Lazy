@@ -16,32 +16,35 @@ export type DayService = { label: string; hours: string; rows: DayRow[] };
 export type DayTab = { day: string; short: string; number: string; services: DayService[] };
 
 /**
- * Sur téléphone : une vue « Jour » (qui travaille midi et soir) et la vue
- * « Semaine » (le tableau complet). Sur grand écran, le tableau seul.
+ * Côté personnel : une vue « Jour » (qui travaille midi et soir) et une vue
+ * « Semaine » (le tableau complet), au choix. Le gérant n'a que le tableau.
  */
 export function PlanningViews({
   tabs,
   initialDay,
-  defaultView,
+  dayView,
   myHours,
   week,
 }: {
   tabs: DayTab[];
   initialDay: string;
-  defaultView: "day" | "week";
+  /** Vue « Jour » proposée (personnel) ; sinon le tableau seul (gérant). */
+  dayView: boolean;
   myHours: { planned: string; contract: string; delta: string } | null;
   week: React.ReactNode;
 }) {
-  const [view, setView] = useState(defaultView);
+  const [view, setView] = useState<"day" | "week">("day");
   const [selected, setSelected] = useState(initialDay);
   const current = tabs.find((tab) => tab.day === selected) ?? tabs[0];
+
+  if (!dayView) return <>{week}</>;
 
   return (
     <div className="space-y-4">
       <div
         role="group"
         aria-label="Affichage du planning"
-        className="no-print flex rounded-full p-1 ring-[1.5px] ring-inset ring-brand-600 sm:hidden"
+        className="no-print flex rounded-full p-1 ring-[1.5px] ring-inset ring-brand-600 sm:max-w-xs"
       >
         {(["day", "week"] as const).map((value) => (
           <button
@@ -58,7 +61,7 @@ export function PlanningViews({
         ))}
       </div>
 
-      <div className={`space-y-4 print:hidden sm:hidden ${view === "day" ? "" : "hidden"}`}>
+      <div className={`space-y-4 print:hidden sm:max-w-xl ${view === "day" ? "" : "hidden"}`}>
         <div className="grid grid-cols-7 gap-1.5">
           {tabs.map((tab) => {
             const on = tab.day === current.day;
@@ -121,7 +124,7 @@ export function PlanningViews({
         )}
       </div>
 
-      <div className={`print:block sm:block ${view === "week" ? "" : "hidden"}`}>{week}</div>
+      <div className={`print:block ${view === "week" ? "" : "hidden"}`}>{week}</div>
     </div>
   );
 }
