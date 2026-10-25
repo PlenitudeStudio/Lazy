@@ -59,6 +59,11 @@ export async function removeStock(_prev: ActionState, form: FormData): Promise<A
   }
 }
 
+/** Sortie ou réception selon le bouton choisi (« direction » = out | in). */
+export async function moveStock(prev: ActionState, form: FormData): Promise<ActionState> {
+  return str(form, "direction") === "in" ? addStock(prev, form) : removeStock(prev, form);
+}
+
 /** Réception de marchandise. */
 export async function addStock(_prev: ActionState, form: FormData): Promise<ActionState> {
   try {

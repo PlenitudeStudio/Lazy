@@ -13,15 +13,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-screen flex-col">
       <StaleGuard />
-      <header className="no-print border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <span className="text-lg font-black tracking-tight text-brand-700">Lazy Suzy</span>
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-slate-500">
-              {session.name}
-              {session.role === "admin" && (
-                <span className="ml-2 chip bg-brand-50 text-brand-700">admin</span>
-              )}
+      <header className="no-print">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 pb-2 pt-4">
+          <span className="wordmark whitespace-nowrap text-2xl">Lazy Suzy</span>
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-sm text-slate-600">
+              {session.role === "admin" ? "Gérant" : session.name}
             </span>
             <form action={logout}>
               <button className="btn-ghost btn-sm" type="submit">
@@ -32,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
       <Nav user={session} />
-      <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-24 sm:pb-8">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-28 sm:pb-8">{children}</main>
     </div>
   );
 }

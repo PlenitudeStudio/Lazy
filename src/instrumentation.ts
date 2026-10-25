@@ -8,18 +8,22 @@ export async function onRequestError(
   request: { path: string; method: string },
   context: { routerKind: string; routeType: string },
 ): Promise<void> {
-  const { logIncident } = await import("./lib/incidents");
-  const digest = (error as { digest?: string })?.digest;
-  await logIncident(
-    `page ${request.path}`,
-    error,
-    [
-      `${request.method} · ${context.routerKind} · ${context.routeType}`,
-      digest ? `référence ${digest}` : "",
-    ]
-      .filter(Boolean)
-      .join(" · "),
-  );
+  // le journal d'incidents utilise des modules Node : sous cette forme, le
+  // compilateur l'écarte entièrement de la version Edge
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { logIncident } = await import("./lib/incidents");
+    const digest = (error as { digest?: string })?.digest;
+    await logIncident(
+      `page ${request.path}`,
+      error,
+      [
+        `${request.method} · ${context.routerKind} · ${context.routeType}`,
+        digest ? `référence ${digest}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    );
+  }
 }
 
 export function register(): void {

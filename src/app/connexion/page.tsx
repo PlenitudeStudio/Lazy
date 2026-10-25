@@ -57,17 +57,36 @@ export default async function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-6">
-      <header className="mb-6 text-center">
-        <h1 className="text-3xl font-black tracking-tight text-brand-700">Lazy Suzy</h1>
-        <p className="mt-1 text-sm text-slate-500">Plannings &amp; stocks du restaurant</p>
-      </header>
-      {dbError && (
-        <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-          Base de données injoignable : {dbError}
-        </p>
-      )}
-      <LoginForm employees={employees} loginAdmin={loginAdmin} loginEmployee={loginEmployee} />
+    <main className="relative mx-auto min-h-screen max-w-md overflow-hidden bg-slate-100">
+      <ArtDecoFrame />
+      <div className="relative flex min-h-screen flex-col items-center gap-6 px-10 pb-16 pt-20">
+        <header className="text-center">
+          <h1 className="wordmark text-[54px] leading-none">Lazy Suzy</h1>
+          <p className="tagline mt-1 text-lg">Smoky streetfood à la Française</p>
+        </header>
+        {dbError && (
+          <p className="w-full rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-800">
+            Base de données injoignable : {dbError}
+          </p>
+        )}
+        <div className="w-full">
+          <LoginForm employees={employees} loginAdmin={loginAdmin} loginEmployee={loginEmployee} />
+        </div>
+      </div>
     </main>
+  );
+}
+
+/** Double filet aux coins arrondis et arches, repris de la charte du restaurant. */
+function ArtDecoFrame() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      <div className="absolute inset-3.5 rounded-[34px] border-[1.5px] border-brand-600" />
+      <div className="absolute inset-[21px] rounded-[28px] border border-brand-600" />
+      <div className="absolute -top-10 left-1/2 h-20 w-[100px] -translate-x-1/2 rounded-b-[50px] border-[1.5px] border-brand-600 bg-slate-100" />
+      <div className="absolute left-1/2 top-0 h-[26px] w-9 -translate-x-1/2 rounded-b-[18px] bg-brand-600" />
+      <div className="absolute -bottom-10 left-1/2 h-20 w-[100px] -translate-x-1/2 rounded-t-[50px] border-[1.5px] border-brand-600 bg-slate-100" />
+      <div className="absolute bottom-0 left-1/2 h-[26px] w-9 -translate-x-1/2 rounded-t-[18px] bg-brand-600" />
+    </div>
   );
 }

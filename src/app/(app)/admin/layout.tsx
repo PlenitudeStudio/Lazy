@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SubNav } from "@/components/SubNav";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 
@@ -21,13 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="space-y-4">
-      <nav className="no-print flex flex-wrap gap-2">
-        {TABS.map((tab) => (
-          <Link key={tab.href} href={tab.href} className="btn-ghost btn-sm">
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      <SubNav tabs={TABS} label="Rubriques d'administration" />
       {children}
     </div>
   );

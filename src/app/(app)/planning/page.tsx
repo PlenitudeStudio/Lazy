@@ -34,14 +34,27 @@ import {
 import { CellEditor } from "./CellEditor";
 import { NotifyTeam } from "./NotifyTeam";
 import { WeekTools } from "./WeekTools";
+import { DayTab, PlanningViews } from "./PlanningViews";
 
 export const dynamic = "force-dynamic";
 
 const ROLE_STYLE: Record<string, string> = {
-  salle: "bg-sky-100 text-sky-800",
-  plancha: "bg-amber-100 text-amber-800",
-  wrap: "bg-emerald-100 text-emerald-800",
+  salle: "bg-brand-100 text-brand-800",
+  plancha: "bg-slate-800 text-slate-100",
+  wrap: "bg-[#E3DDB0] text-[#4A4A16]",
 };
+
+const SERVICE_LABEL: Record<Service, string> = { midi: "Midi", soir: "Soir" };
+
+/** « Semaine du 19 au 25 octobre » */
+function weekLabel(weekStart: string): string {
+  const format = (day: string, options: Intl.DateTimeFormatOptions) =>
+    new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC", ...options });
+  const end = addDays(weekStart, 6);
+  const sameMonth = weekStart.slice(0, 7) === end.slice(0, 7);
+  const start = format(weekStart, sameMonth ? { day: "numeric" } : { day: "numeric", month: "long" });
+  return `Semaine du ${start} au ${format(end, { day: "numeric", month: "long" })}`;
+}
 
 export default async function PlanningPage({
   searchParams,
@@ -133,43 +146,92 @@ export default async function PlanningPage({
     return { label: "—", className: "text-slate-300" };
   };
 
+  // vue « Jour » sur téléphone : qui travaille, service par service
+  const dayTabs: DayTab[] = days.map((day) => {
+    const hours = defaults(day);
+    const services = (["midi", "soir"] as Service[])
+      .map((service) => {
+        const rows = shifts
+          .filter((shift) => shift.day === day && shift.service === service)
+          .sort((a, b) => a.start_time.localeCompare(b.start_time))
+          .map((shift) => ({
+            id: shift.id,
+            name: employees.find((e) => e.id === shift.employee_id)?.first_name ?? "—",
+            role: ROLE_LABEL[shift.role],
+            roleClass: ROLE_STYLE[shift.role] ?? "bg-slate-200 text-slate-700",
+            time: `${shift.start_time}–${shift.end_time}`,
+            note: shift.note,
+          }));
+        const range = hours[service];
+        return {
+          label: SERVICE_LABEL[service],
+          hours: range ? `${range.start} – ${range.end}` : "",
+          rows,
+          open: Boolean(range) || rows.length > 0,
+        };
+      })
+      .filter((service) => service.open)
+      .map(({ open: _open, ...service }) => service);
+    return {
+      day,
+      short: WEEKDAY_LABEL[isoWeekday(day)].slice(0, 3),
+      number: String(Number(day.slice(8))),
+      services,
+    };
+  });
+
+  const me = session?.role === "employee" ? employees.find((e) => e.id === session.id) : undefined;
+  const myHours = me
+    ? (() => {
+        const planned = workedHours(shifts, me.id);
+        return {
+          planned: formatHours(planned),
+          contract: formatHours(me.contract_hours),
+          delta: formatDelta(planned - me.contract_hours),
+        };
+      })()
+    : null;
+
   return (
     <div className="space-y-4">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Planning</h1>
-          <p className="text-sm text-slate-500">
-            Semaine du {formatDayShortFr(weekStart)} au{" "}
-            {formatDayShortFr(addDays(weekStart, 6))}
-            {schedule?.status === "published" ? (
-              <span className="ml-2 chip bg-emerald-100 text-emerald-700">
-                publié
-              </span>
-            ) : (
-              <span className="ml-2 chip bg-slate-100 text-slate-600">
-                brouillon
-              </span>
-            )}
-          </p>
+      <div className="no-print flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-4xl">Planning</h1>
+          <p className="tagline mt-1 text-[17px]">{weekLabel(weekStart)}</p>
+          {isAdmin && (
+            <span
+              className={`chip mt-1.5 ${
+                published ? "bg-slate-800 text-slate-100" : "bg-slate-200 text-slate-700"
+              }`}
+            >
+              {published ? "publié" : "brouillon"}
+            </span>
+          )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           <Link
-            className="btn-ghost btn-sm"
+            aria-label="Semaine précédente"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-brand-600 ring-[1.5px] ring-inset ring-brand-600 hover:bg-brand-50"
             href={`/planning?semaine=${addDays(weekStart, -7)}`}
           >
-            ← Semaine
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
           </Link>
           <Link
-            className="btn-ghost btn-sm"
+            className="flex h-11 items-center rounded-full px-3 text-sm font-bold text-brand-600 ring-[1.5px] ring-inset ring-brand-600 hover:bg-brand-50"
             href={`/planning?semaine=${todayISO()}`}
           >
-            Aujourd&apos;hui
+            Auj.
           </Link>
           <Link
-            className="btn-ghost btn-sm"
+            aria-label="Semaine suivante"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-brand-600 ring-[1.5px] ring-inset ring-brand-600 hover:bg-brand-50"
             href={`/planning?semaine=${addDays(weekStart, 7)}`}
           >
-            Semaine →
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
           </Link>
         </div>
       </div>
@@ -203,6 +265,12 @@ export default async function PlanningPage({
       )}
 
       {visible && (
+        <PlanningViews
+          tabs={dayTabs}
+          initialDay={days.includes(todayISO()) ? todayISO() : days[0]}
+          defaultView={isAdmin ? "week" : "day"}
+          myHours={myHours}
+          week={
         <div className="card print-compact print-fit">
           {/* le planning s'imprime sur une seule feuille A4 en paysage */}
           <style>{"@media print { @page { size: A4 landscape; margin: 8mm; } }"}</style>
@@ -355,6 +423,8 @@ export default async function PlanningPage({
             du contrat.
           </p>
         </div>
+          }
+        />
       )}
 
       <p className="no-print text-xs text-slate-400">

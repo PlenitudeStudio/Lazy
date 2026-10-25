@@ -7,40 +7,65 @@
 }
 
 body {
-  @apply bg-slate-100 text-slate-900 antialiased;
+  @apply bg-slate-100 font-sans text-slate-800 antialiased;
+}
+
+@layer base {
+  h1,
+  h2 {
+    @apply font-display;
+  }
+  h1 {
+    @apply font-black tracking-tight;
+  }
 }
 
 @layer components {
+  /* Titre « LAZY SUZY » de la charte */
+  .wordmark {
+    @apply font-display font-black uppercase tracking-tight text-brand-600;
+  }
+  /* Sous-titre en italique, comme « Smoky streetfood à la Française » */
+  .tagline {
+    @apply font-display italic text-brand-600;
+  }
   .card {
-    @apply rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200;
+    @apply rounded-3xl bg-slate-50 p-4 ring-1 ring-slate-200;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition active:scale-[0.98] disabled:opacity-50;
   }
   .btn-primary {
     @apply btn bg-brand-600 text-white hover:bg-brand-700;
   }
   .btn-ghost {
-    @apply btn bg-slate-100 text-slate-700 hover:bg-slate-200;
+    @apply btn bg-transparent text-brand-600 ring-1 ring-inset ring-brand-600 hover:bg-brand-50;
+  }
+  .btn-dark {
+    @apply btn bg-slate-800 text-slate-100 hover:bg-slate-900;
   }
   .btn-danger {
-    @apply btn bg-red-50 text-red-700 hover:bg-red-100;
+    @apply btn bg-red-50 text-red-800 ring-1 ring-inset ring-red-200 hover:bg-red-100;
   }
   .btn-sm {
-    @apply px-3 py-1.5 text-xs;
+    @apply min-h-[36px] px-3.5 py-1.5 text-xs;
   }
   .field {
-    @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
+    @apply w-full rounded-2xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-800 outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
   }
   .label {
-    @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500;
+    @apply mb-1 block text-xs font-bold uppercase tracking-wide text-slate-500;
   }
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium;
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold;
+  }
+  /* Titre de section souligné d'un filet brique */
+  .section-title {
+    @apply flex items-baseline justify-between gap-2 border-b border-brand-600 pb-1.5 font-display text-xl font-bold;
   }
   /* Barre d'action ancrée en bas de l'écran : lisible sans masquer la page */
   .action-bar {
-    @apply sticky bottom-16 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-6px_16px_rgba(15,23,42,0.10)] sm:bottom-4 sm:mx-0 sm:rounded-2xl sm:border sm:shadow-lg;
+    @apply sticky bottom-[72px] z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-brand-600 bg-slate-50 px-4 py-3 shadow-[0_-6px_16px_rgba(58,34,24,0.10)] sm:bottom-4 sm:mx-0 sm:rounded-3xl sm:border sm:shadow-lg;
   }
   .table-wrap {
     @apply -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0;
@@ -52,8 +77,9 @@ body {
   .no-print {
     display: none !important;
   }
-  body {
-    @apply bg-white;
+  body,
+  .card {
+    background: #fff !important;
   }
   .card {
     @apply shadow-none ring-0 p-0;
@@ -83,6 +109,9 @@ html.print-frame .no-print {
 }
 html.print-frame .print\:block {
   display: block !important;
+}
+html.print-frame .print\:hidden {
+  display: none !important;
 }
 html.print-frame main {
   max-width: none !important;

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { listMovements, listProducts, listSuppliers } from "@/lib/queries";
 import { isLow } from "@/lib/orders";
-import { addStock, removeStock } from "@/actions/stock";
+import { moveStock } from "@/actions/stock";
 import { StockList } from "./StockList";
 
 export const dynamic = "force-dynamic";
@@ -29,17 +29,17 @@ export default async function StockPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Stock</h1>
-          <p className="text-sm text-slate-500">
-            {active.length} produits suivis ·{" "}
+          <h1 className="text-4xl">Stock</h1>
+          <p className="tagline mt-1 text-[17px]">
             {low > 0 ? (
-              <Link href="/commandes" className="font-semibold text-red-600">
-                {low} à commander
+              <Link href="/commandes" className="underline-offset-4 hover:underline">
+                {low} produit{low > 1 ? "s" : ""} à commander
               </Link>
             ) : (
-              "tout est au-dessus du seuil"
+              "Tout est au-dessus du seuil"
             )}
           </p>
+          <p className="text-sm text-slate-500">{active.length} produits suivis</p>
         </div>
         {session?.role === "admin" && (
           <Link href="/admin/produits" className="btn-ghost btn-sm">
@@ -51,12 +51,11 @@ export default async function StockPage() {
       <StockList
         products={active}
         suppliers={suppliers.filter((s) => s.is_active)}
-        addStock={addStock}
-        removeStock={removeStock}
+        moveStock={moveStock}
       />
 
       <section className="card">
-        <h2 className="mb-2 font-semibold">Derniers mouvements</h2>
+        <h2 className="mb-2 text-xl font-bold">Derniers mouvements</h2>
         <ul className="divide-y divide-slate-100 text-sm">
           {movements.map((movement) => (
             <li key={movement.id} className="flex items-center justify-between gap-3 py-2">

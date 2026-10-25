@@ -1,9 +1,15 @@
-import Link from "next/link";
+import { SubNav } from "@/components/SubNav";
 import { listProducts, listSuppliers } from "@/lib/queries";
 import { buildOrderList } from "@/lib/orders";
 import { formatDayFr, isoWeekday, safeDay } from "@/lib/time";
 import { WEEKDAY_LABEL } from "@/lib/types";
 import { PrintButton } from "@/components/PrintButton";
+
+const STOCK_TABS = [
+  { href: "/stock", label: "Suivi quotidien" },
+  { href: "/stock/inventaire", label: "Inventaire" },
+  { href: "/commandes", label: "Commandes" },
+];
 
 export const dynamic = "force-dynamic";
 
@@ -21,17 +27,7 @@ export default async function OrdersPage({
 
   return (
     <div className="space-y-4">
-      <nav className="no-print flex flex-wrap gap-2">
-        <Link href="/stock" className="btn-ghost btn-sm">
-          Suivi quotidien
-        </Link>
-        <Link href="/stock/inventaire" className="btn-ghost btn-sm">
-          Inventaire
-        </Link>
-        <Link href="/commandes" className="btn-ghost btn-sm">
-          Commandes
-        </Link>
-      </nav>
+      <SubNav tabs={STOCK_TABS} label="Rubriques du stock" />
 
       <div className="no-print">
         <h1 className="text-2xl font-bold">Commandes à passer</h1>

@@ -10,7 +10,7 @@ export function NotifyTeam({ message }: { message: string }) {
   const [copied, setCopied] = useState(false);
 
   return (
-    <div className="no-print card border-l-4 border-emerald-400">
+    <div className="no-print card">
       <h2 className="font-semibold">Prévenir l&apos;équipe</h2>
       <p className="mt-1 whitespace-pre-line rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
         {message}
