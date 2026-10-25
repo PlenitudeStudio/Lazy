@@ -3,10 +3,9 @@
 import { useState } from "react";
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
 import { ActionState } from "@/lib/form";
+import { PinPad } from "./PinPad";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
-
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 export function LoginForm({
   employees,
@@ -20,14 +19,19 @@ export function LoginForm({
   const [tab, setTab] = useState<"employee" | "admin">("employee");
   const [employeeId, setEmployeeId] = useState("");
   const [pin, setPin] = useState("");
+  const [adminCode, setAdminCode] = useState("");
+  const [typing, setTyping] = useState(false);
 
-  const press = (digit: string) => setPin((current) => (current.length < 4 ? current + digit : current));
-  const erase = () => setPin((current) => current.slice(0, -1));
 
   return (
     // le code part avec le formulaire puis s'efface : en cas d'erreur on
     // ressaisit directement, sans devoir vider les points un à un
-    <div className="space-y-6" onSubmit={() => setTimeout(() => setPin(""), 0)}>
+    <div className="space-y-6" onSubmit={() =>
+        setTimeout(() => {
+          setPin("");
+          setAdminCode("");
+        }, 0)
+      }>
       <div role="group" aria-label="Type d'accès" className="flex rounded-full p-1 ring-[1.5px] ring-inset ring-brand-600">
         {(["employee", "admin"] as const).map((value) => (
           <button
@@ -81,78 +85,52 @@ export function LoginForm({
             )}
           </fieldset>
 
-          <div className={`space-y-4 transition ${employeeId ? "" : "pointer-events-none opacity-40"}`}>
-            <div className="flex flex-col items-center gap-2.5">
-              <p className="text-sm text-slate-500">Votre code à 4 chiffres</p>
-              <div role="img" aria-label={`${pin.length} chiffre(s) saisi(s) sur 4`} className="flex gap-3.5">
-                {[0, 1, 2, 3].map((index) => (
-                  <span
-                    key={index}
-                    className={`h-3.5 w-3.5 rounded-full border-[1.5px] border-brand-600 ${
-                      index < pin.length ? "bg-brand-600" : ""
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="mx-auto grid w-[264px] grid-cols-3 gap-2.5">
-              {KEYS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => press(key)}
-                  disabled={!employeeId}
-                  className="h-[52px] rounded-2xl bg-slate-50 font-display text-[22px] font-bold ring-1 ring-inset ring-slate-200 active:bg-slate-200"
-                >
-                  {key}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={erase}
-                disabled={!employeeId}
-                aria-label="Effacer le dernier chiffre"
-                className="flex h-[52px] items-center justify-center rounded-2xl text-brand-600 active:bg-slate-200"
-              >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M21 5H9l-6 7 6 7h12z" />
-                  <path d="M17 9l-5 6M12 9l5 6" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                onClick={() => press("0")}
-                disabled={!employeeId}
-                className="h-[52px] rounded-2xl bg-slate-50 font-display text-[22px] font-bold ring-1 ring-inset ring-slate-200 active:bg-slate-200"
-              >
-                0
-              </button>
-              <SubmitButton className="flex h-[52px] items-center justify-center rounded-2xl bg-brand-600 text-white disabled:opacity-50">
-                <span className="sr-only">Se connecter</span>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg>
-              </SubmitButton>
-            </div>
-          </div>
+          <PinPad
+            value={pin}
+            onChange={setPin}
+            maxLength={4}
+            dots={4}
+            disabled={!employeeId}
+            hint="Votre code à 4 chiffres"
+          />
         </ActionForm>
       ) : (
-        <ActionForm action={loginAdmin} className="space-y-4">
-          <div>
-            <label className="label" htmlFor="password">
-              Mot de passe gérant
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              className="field"
-              autoComplete="current-password"
-              required
-            />
-          </div>
-          <SubmitButton className="btn-primary w-full">Se connecter</SubmitButton>
+        <ActionForm action={loginAdmin} className="space-y-6">
+          {typing ? (
+            <div className="space-y-4">
+              <div>
+                <label className="label" htmlFor="password">
+                  Mot de passe gérant
+                </label>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  className="field"
+                  autoComplete="current-password"
+                  required
+                />
+              </div>
+              <SubmitButton className="btn-primary w-full">Se connecter</SubmitButton>
+            </div>
+          ) : (
+            <>
+              <input type="hidden" name="password" value={adminCode} />
+              <PinPad
+                value={adminCode}
+                onChange={setAdminCode}
+                maxLength={12}
+                hint="Votre code gérant"
+              />
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => setTyping((current) => !current)}
+            className="mx-auto block text-sm font-bold text-brand-600 underline-offset-4 hover:underline"
+          >
+            {typing ? "Revenir au pavé numérique" : "Mon mot de passe contient des lettres"}
+          </button>
         </ActionForm>
       )}
     </div>
