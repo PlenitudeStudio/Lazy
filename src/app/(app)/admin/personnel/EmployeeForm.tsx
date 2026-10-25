@@ -49,6 +49,37 @@ export function EmployeeForm({
           </div>
         </div>
 
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="min-w-0">
+            <label className="label" htmlFor={`contract_start-${employee?.id ?? "new"}`}>
+              Début de contrat
+            </label>
+            <input
+              id={`contract_start-${employee?.id ?? "new"}`}
+              name="contract_start"
+              type="date"
+              className="field"
+              defaultValue={employee?.contract_start ?? ""}
+            />
+          </div>
+          <div className="min-w-0">
+            <label className="label" htmlFor={`contract_end-${employee?.id ?? "new"}`}>
+              Fin de contrat (facultatif)
+            </label>
+            <input
+              id={`contract_end-${employee?.id ?? "new"}`}
+              name="contract_end"
+              type="date"
+              className="field"
+              defaultValue={employee?.contract_end ?? ""}
+            />
+          </div>
+          <p className="text-xs text-slate-500 sm:col-span-2">
+            Le lendemain de la fin de contrat, le salarié ne peut plus se connecter et n&apos;apparaît
+            plus sur les plannings suivants. Son historique reste conservé.
+          </p>
+        </div>
+
         <fieldset>
           <legend className="label">Compétences</legend>
           <div className="flex flex-wrap gap-1.5">
@@ -140,7 +171,7 @@ export function EmployeeForm({
           <input type="hidden" name="id" value={employee.id} />
           <SubmitButton
             className="btn-danger w-full"
-            confirm={`Supprimer ${employee.first_name} ? Ses plannings et indisponibilités seront effacés.`}
+            confirm={`Supprimer définitivement ${employee.first_name} ? Ses plannings et indisponibilités seront effacés. Pour un départ, indiquez plutôt la fin de contrat : l'historique des heures est conservé.`}
           >
             Supprimer ce salarié
           </SubmitButton>

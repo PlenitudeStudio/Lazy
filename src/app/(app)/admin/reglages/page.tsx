@@ -1,4 +1,4 @@
-import { getSettings } from "@/lib/queries";
+import { MIN_RETENTION_DAYS, getSettings } from "@/lib/queries";
 import { saveSettings } from "@/actions/admin";
 import { ActionForm, SubmitButton } from "@/components/ActionForm";
 
@@ -75,14 +75,20 @@ export default async function SettingsPage() {
             />
           </div>
           <div>
-            <label className="label">Conservation des plannings (jours)</label>
+            <label className="label" htmlFor="retention_days">
+              Conservation des plannings (jours)
+            </label>
             <input
+              id="retention_days"
               name="retention_days"
               type="number"
-              min="7"
+              min={MIN_RETENTION_DAYS}
               className="field"
-              defaultValue={settings.retention_days}
+              defaultValue={Math.max(MIN_RETENTION_DAYS, settings.retention_days)}
             />
+            <p className="mt-1 text-xs text-slate-500">
+              1 an minimum : le Code du travail impose de garder le décompte des heures.
+            </p>
           </div>
         </div>
 

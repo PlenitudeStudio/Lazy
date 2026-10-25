@@ -41,7 +41,11 @@ ordinateur), sans rien installer.
 - Arrivée anticipée paramétrable par jour (9h30 le mercredi pour la livraison).
 - Jours de repos habituels par salarié, avec une case à cocher pour en tenir compte ou non.
 - Impression / export PDF via le bouton **Imprimer / PDF**.
-- Les plannings sont conservés **31 jours** (durée modifiable) puis supprimés
+- **Dates de contrat** (*Admin → Personnel → Modifier*) : au lendemain de la date de fin, le
+  salarié ne peut plus se connecter et n'apparaît plus sur les plannings suivants ; sa fiche
+  passe dans « Anciens salariés » avec son historique. Une semaine où le contrat commence ou
+  se termine compte les heures de contrat au prorata des jours couverts.
+- Les plannings sont conservés **1 an minimum** (durée allongeable, obligation du Code du travail) puis supprimés
   automatiquement.
 
 ### Stocks
@@ -210,7 +214,7 @@ Modifiables dans **Admin → Réglages** :
 - 4 personnes maximum par service ;
 - repos de 11 h entre deux journées : **option désactivée par défaut** (à activer si vous
   souhaitez interdire une fermeture à 23h30 suivie d'une ouverture à 10h) ;
-- conservation des plannings : 31 jours.
+- conservation des plannings : 1 an (minimum légal).
 
 Le générateur répartit d'abord les jours de repos (pour ne pas épuiser l'effectif en début
 de semaine), pourvoit les postes en commençant par les plus difficiles à couvrir, rééquilibre
@@ -269,6 +273,7 @@ Ces scripts sont relançables sans risque.
 | `007_remontee_cave.sql` | remontée de cave (To Do List → Remontée de cave) |
 | `008_compteur_heures.sql` | compteur d'heures cumulé d'une semaine sur l'autre |
 | `009_reprogrammer_journee.sql` | refaire dans la journée une recette ou une remontée déjà faite |
+| `010_contrats_securite.sql` | dates de contrat des salariés, blocage après 5 mots de passe gérant erronés, plannings conservés 1 an minimum |
 
 ## 8. Dépannage
 

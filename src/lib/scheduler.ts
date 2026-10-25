@@ -11,6 +11,7 @@ import {
   WEEKDAY_LABEL,
 } from "./types";
 import { addDays, isoWeekday, roundQuarter, toHHMM, toMinutes, weekDays } from "./time";
+import { forWeek, inContract, inContractDuringWeek } from "./contract";
 
 export type PlannedShift = {
   employee_id: string;
@@ -111,9 +112,10 @@ const SINGLE_DAY_HOURS = 5;
 export function generateSchedule(input: GenerateInput): ScheduleResult {
   const settings = input.settings;
   const days = weekDays(input.weekStart);
+  // seuls les salariés sous contrat cette semaine, heures au prorata des jours couverts
   const employees = input.employees
-    .filter((e) => e.is_active)
-    .slice()
+    .filter((e) => e.is_active && inContractDuringWeek(e, input.weekStart))
+    .map((e) => forWeek(e, input.weekStart))
     .sort((a, b) => a.sort_order - b.sort_order || a.first_name.localeCompare(b.first_name));
 
   const warnings: string[] = [];
@@ -385,6 +387,7 @@ function planRestDays(
       const weekday = isoWeekday(day);
       if (employee.respect_fixed_rest && employee.fixed_rest_days.includes(weekday)) forced.add(day);
       if (isOnLeave(employee.id, day, input.leaves)) forced.add(day);
+      if (!inContract(employee, day)) forced.add(day);
       const fullDayOff = input.availabilities.some(
         (a) => a.employee_id === employee.id && a.day === day && a.service === null,
       );
@@ -588,6 +591,9 @@ function isEligible(
 
   // déjà positionné sur ce service
   if (mine.some((a) => a.day === slot.day && a.service === slot.service)) return false;
+
+  // hors des dates du contrat
+  if (!inContract(employee, slot.day)) return false;
 
   // indisponibilité sur ce service précis
   const unavailable = input.availabilities.some(

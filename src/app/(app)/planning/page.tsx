@@ -11,6 +11,7 @@ import {
   listShiftsForWeek,
 } from "@/lib/queries";
 import { workedHours } from "@/lib/hours";
+import { inContract, inContractDuringWeek, weekContractHours } from "@/lib/contract";
 import {
   addDays,
   formatDayShortFr,
@@ -68,7 +69,7 @@ export default async function PlanningPage({
   const days = weekDays(weekStart);
 
   // tout part en même temps : un seul aller-retour vers la base
-  const [settings, employees, templates, schedule, leaves, availabilities, weekShifts] =
+  const [settings, allEmployees, templates, schedule, leaves, availabilities, weekShifts] =
     await Promise.all([
       getSettings(),
       listEmployees(true),
@@ -81,6 +82,8 @@ export default async function PlanningPage({
   const allShifts = schedule
     ? weekShifts.filter((shift) => shift.schedule_id === schedule.id)
     : [];
+  // seuls les salariés sous contrat pendant la semaine affichée
+  const employees = allEmployees.filter((employee) => inContractDuringWeek(employee, weekStart));
 
   // côté salarié, une semaine non publiée n'est pas consultable
   const published = schedule?.status === "published";
@@ -119,6 +122,10 @@ export default async function PlanningPage({
   };
 
   const cellState = (employeeId: string, day: string) => {
+    const contract = employees.find((e) => e.id === employeeId);
+    if (contract && !inContract(contract, day)) {
+      return { label: "Hors contrat", className: "text-slate-400" };
+    }
     const onLeave = leaves.some(
       (l) =>
         l.employee_id === employeeId &&
@@ -188,8 +195,8 @@ export default async function PlanningPage({
         const planned = workedHours(shifts, me.id);
         return {
           planned: formatHours(planned),
-          contract: formatHours(me.contract_hours),
-          delta: formatDelta(planned - me.contract_hours),
+          contract: formatHours(weekContractHours(me, weekStart)),
+          delta: formatDelta(planned - weekContractHours(me, weekStart)),
         };
       })()
     : null;
@@ -309,7 +316,9 @@ export default async function PlanningPage({
               <tbody>
                 {employees.map((employee) => {
                   const planned = workedHours(shifts, employee.id);
-                  const delta = planned - employee.contract_hours;
+                  // contrat commencé ou terminé en cours de semaine : heures au prorata
+                  const contractHours = weekContractHours(employee, weekStart);
+                  const delta = planned - contractHours;
                   return (
                     <tr key={employee.id} className="align-top">
                       <th className="sticky left-0 z-10 border-t border-slate-100 bg-slate-50 px-3 shadow-[1px_0_0_#E2D3A8] py-2 text-left">
@@ -317,7 +326,7 @@ export default async function PlanningPage({
                           {employee.first_name}
                         </div>
                         <div className="text-xs font-normal text-slate-500">
-                          {formatHours(employee.contract_hours)} · fait{" "}
+                          {formatHours(contractHours)} · fait{" "}
                           {formatHours(planned)}
                         </div>
                       </th>

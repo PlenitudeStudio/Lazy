@@ -1,18 +1,38 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cache } from "react";
+import { cookies, headers } from "next/headers";
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { SessionUser } from "./types";
 import { db } from "./db";
+import { canAccess } from "./contract";
+import { todayISO } from "./time";
 
 const COOKIE_NAME = "omax_session";
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 jours
 
-function secret(): string {
-  return process.env.SESSION_SECRET || process.env.ADMIN_PASSWORD || "omax-dev-secret";
+/**
+ * Clé qui signe les sessions. En production elle est obligatoire : sans elle,
+ * n'importe qui connaissant la valeur de repli pourrait fabriquer une session
+ * gérant. Une valeur de repli n'existe qu'en développement.
+ */
+export function sessionSecret(): string | null {
+  const value = process.env.SESSION_SECRET;
+  if (value) return value;
+  return process.env.NODE_ENV === "production" ? null : "dev-only-session-secret";
 }
 
 function sign(payload: string): string {
-  return createHmac("sha256", secret()).update(payload).digest("base64url");
+  const key = sessionSecret();
+  if (!key) throw new Error("SESSION_SECRET manquant : la connexion est désactivée.");
+  return createHmac("sha256", key).update(payload).digest("base64url");
+}
+
+/**
+ * Empreinte du mot de passe gérant, glissée dans la session : changer le mot
+ * de passe déconnecte aussitôt toutes les sessions gérant ouvertes.
+ */
+function adminFingerprint(): string {
+  return sign(`admin:${process.env.ADMIN_PASSWORD ?? ""}`).slice(0, 16);
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -49,7 +69,10 @@ export async function createSession(user: SessionUser): Promise<void> {
   // l'échéance est signée avec la session : un cookie recopié ailleurs ne
   // survit pas à sa date de péremption
   const expires = Date.now() + MAX_AGE * 1000;
-  const payload = Buffer.from(JSON.stringify({ ...user, exp: expires })).toString("base64url");
+  const extra = user.role === "admin" ? { adm: adminFingerprint() } : {};
+  const payload = Buffer.from(JSON.stringify({ ...user, ...extra, exp: expires })).toString(
+    "base64url",
+  );
   const store = await cookies();
   store.set(COOKIE_NAME, `${payload}.${sign(payload)}`, {
     httpOnly: true,
@@ -65,22 +88,53 @@ export async function destroySession(): Promise<void> {
   store.delete(COOKIE_NAME);
 }
 
-export async function getSession(): Promise<SessionUser | null> {
+/**
+ * Le salarié peut-il encore utiliser l'application ? Compte actif et contrat
+ * non terminé. Si la base est momentanément injoignable, on ne déconnecte pas
+ * tout le monde : la page affichera son propre message d'erreur.
+ */
+const employeeStillActive = cache(async (id: string): Promise<boolean> => {
+  const { data, error } = await db()
+    .from("employees")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) return true;
+  if (!data) return false;
+  return canAccess(data as Parameters<typeof canAccess>[0], todayISO());
+});
+
+/**
+ * Session de la requête en cours (lue une seule fois par page grâce à `cache`).
+ * Une session n'est valable que si sa signature, son échéance et le compte
+ * qu'elle désigne sont toujours bons.
+ */
+export const getSession = cache(async (): Promise<SessionUser | null> => {
+  if (!sessionSecret()) return null;
   const store = await cookies();
   const raw = store.get(COOKIE_NAME)?.value;
   if (!raw || !raw.includes(".")) return null;
   const [payload, signature] = raw.split(".");
   if (!safeEqual(sign(payload), signature)) return null;
+
+  let parsed: SessionUser & { exp?: number; adm?: string };
   try {
-    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString()) as SessionUser & {
-      exp?: number;
-    };
-    if (typeof parsed.exp === "number" && Date.now() > parsed.exp) return null;
-    return parsed;
+    parsed = JSON.parse(Buffer.from(payload, "base64url").toString());
   } catch {
     return null;
   }
-}
+  if (typeof parsed.exp !== "number" || Date.now() > parsed.exp) return null;
+
+  if (parsed.role === "admin") {
+    if (!parsed.adm || !safeEqual(parsed.adm, adminFingerprint())) return null;
+    return { role: "admin", name: parsed.name };
+  }
+  if (parsed.role === "employee") {
+    if (!(await employeeStillActive(parsed.id))) return null;
+    return { role: "employee", id: parsed.id, name: parsed.name };
+  }
+  return null;
+});
 
 export async function requireSession(): Promise<SessionUser> {
   const session = await getSession();
@@ -116,6 +170,56 @@ export async function pinLockRemaining(employeeId: string): Promise<number> {
   const oldest = Date.parse((data[data.length - 1] as { failed_at: string }).failed_at);
   const remaining = Math.ceil((oldest + LOCK_MINUTES * 60 * 1000 - Date.now()) / 60000);
   return Math.max(1, remaining);
+}
+
+// --- Connexion gérant ------------------------------------------------------
+
+const ADMIN_MAX_PER_IP = 5;
+const ADMIN_MAX_TOTAL = 20;
+
+/** Adresse IP du visiteur, telle que transmise par l'hébergeur. */
+export async function clientIp(): Promise<string> {
+  const list = await headers();
+  const forwarded = list.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || list.get("x-real-ip") || "inconnue";
+}
+
+/**
+ * Minutes de blocage restantes pour la connexion gérant : 5 erreurs depuis une
+ * même adresse, ou 20 au total (attaque répartie), sur 15 minutes.
+ * Sans la migration 010, rien n'est bloqué.
+ */
+export async function adminLockRemaining(ip: string): Promise<number> {
+  const since = new Date(Date.now() - LOCK_MINUTES * 60 * 1000).toISOString();
+  const { data, error } = await db()
+    .from("login_attempts")
+    .select("ip, failed_at")
+    .is("employee_id", null)
+    .gte("failed_at", since)
+    .order("failed_at", { ascending: false });
+  if (error || !data) return 0;
+
+  const rows = data as { ip: string | null; failed_at: string }[];
+  const mine = rows.filter((row) => row.ip === ip);
+  const blocking =
+    mine.length >= ADMIN_MAX_PER_IP
+      ? mine[ADMIN_MAX_PER_IP - 1]
+      : rows.length >= ADMIN_MAX_TOTAL
+        ? rows[ADMIN_MAX_TOTAL - 1]
+        : null;
+  if (!blocking) return 0;
+  const remaining = Math.ceil(
+    (Date.parse(blocking.failed_at) + LOCK_MINUTES * 60 * 1000 - Date.now()) / 60000,
+  );
+  return Math.max(1, remaining);
+}
+
+export async function recordAdminFailure(ip: string): Promise<void> {
+  await db().from("login_attempts").insert({ employee_id: null, ip });
+}
+
+export async function clearAdminFailures(ip: string): Promise<void> {
+  await db().from("login_attempts").delete().is("employee_id", null).eq("ip", ip);
 }
 
 export async function recordPinFailure(employeeId: string): Promise<void> {

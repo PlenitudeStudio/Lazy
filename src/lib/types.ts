@@ -41,6 +41,10 @@ export type Employee = {
   hours_balance: number;
   is_active: boolean;
   sort_order: number;
+  /** Premier jour du contrat (inclus) ; vide = sans limite. */
+  contract_start?: string | null;
+  /** Dernier jour du contrat (inclus) ; au-delà, le salarié disparaît de l'application. */
+  contract_end?: string | null;
 };
 
 export type Availability = {

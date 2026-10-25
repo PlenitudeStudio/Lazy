@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { hashPin, requireAdmin } from "@/lib/auth";
 import { ActionState, bool, int, intList, list, num, str } from "@/lib/form";
 import { reportFailure } from "@/lib/incidents";
+import { MIN_RETENTION_DAYS } from "@/lib/queries";
 import { Role, Service, Skill, SKILLS } from "@/lib/types";
 import { cleanCategoryName } from "@/lib/categories";
 import { toHHMM, toMinutes } from "@/lib/time";
@@ -30,18 +31,41 @@ export async function saveEmployee(_prev: ActionState, form: FormData): Promise<
       sort_order: int(form, "sort_order", 0),
     };
 
+    const contractStart = str(form, "contract_start") || null;
+    const contractEnd = str(form, "contract_end") || null;
+    const isDay = (value: string | null) => value === null || /^\d{4}-\d{2}-\d{2}$/.test(value);
+    if (!isDay(contractStart) || !isDay(contractEnd)) return { error: "Date de contrat invalide." };
+    if (contractStart && contractEnd && contractEnd < contractStart) {
+      return { error: "La fin de contrat ne peut pas précéder son début." };
+    }
+
     const pin = str(form, "pin");
     if (pin && !/^\d{4}$/.test(pin)) return { error: "Le code PIN doit contenir 4 chiffres." };
     const withPin = pin ? { ...payload, pin_hash: hashPin(pin) } : payload;
+    const withDates = { ...withPin, contract_start: contractStart, contract_end: contractEnd };
 
-    const { error } = id
-      ? await db().from("employees").update(withPin).eq("id", id)
-      : await db().from("employees").insert(withPin);
+    const write = (row: typeof withPin) =>
+      id ? db().from("employees").update(row).eq("id", id) : db().from("employees").insert(row);
+
+    let { error } = await write(withDates);
+    // sans la migration 010, les colonnes de dates n'existent pas encore
+    let datesSkipped = false;
+    if (error && /contract_(start|end)/.test(error.message)) {
+      datesSkipped = true;
+      ({ error } = await write(withPin));
+    }
     if (error) return { error: error.message };
 
     revalidatePath("/admin/personnel");
     revalidatePath("/planning");
-    return { message: id ? "Salarié mis à jour." : "Salarié ajouté." };
+    revalidatePath("/connexion");
+    const done = id ? "Salarié mis à jour." : "Salarié ajouté.";
+    if (datesSkipped && (contractStart || contractEnd)) {
+      return {
+        warning: `${done} Les dates de contrat n'ont pas été enregistrées : exécutez d'abord la migration 010 dans Supabase (voir README).`,
+      };
+    }
+    return { message: done };
   } catch (error) {
     return reportFailure(error, "admin");
   }
@@ -200,7 +224,7 @@ export async function saveSettings(_prev: ActionState, form: FormData): Promise<
       max_split_shifts_week: Math.max(0, int(form, "max_split_shifts_week", 6)),
       min_shift_hours: Math.max(0.5, num(form, "min_shift_hours", 3)),
       max_staff_per_service: Math.max(2, int(form, "max_staff_per_service", 4)),
-      retention_days: Math.max(7, int(form, "retention_days", 31)),
+      retention_days: Math.max(MIN_RETENTION_DAYS, int(form, "retention_days", MIN_RETENTION_DAYS)),
       updated_at: new Date().toISOString(),
     };
     const { error } = await db().from("settings").update(payload).eq("id", 1);

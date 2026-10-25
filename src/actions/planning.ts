@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db, unwrap } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { forWeek, inContractDuringWeek } from "@/lib/contract";
 import { generateSchedule } from "@/lib/scheduler";
 import {
   getNeeds,
@@ -48,7 +49,12 @@ async function recordWeekBalance(schedule: Schedule): Promise<string | null> {
     existing.filter((b) => b.week_start === schedule.week_start).map((b) => b.employee_id),
   );
 
-  const rows = employees.map((employee) => {
+  // salariés sous contrat cette semaine, heures au prorata des jours couverts
+  const covered = employees
+    .filter((employee) => inContractDuringWeek(employee, schedule.week_start))
+    .map((employee) => forWeek(employee, schedule.week_start));
+
+  const rows = covered.map((employee) => {
     const { worked, delta } = weekDelta(shifts, employee);
     return {
       employee_id: employee.id,

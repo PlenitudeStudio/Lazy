@@ -18,7 +18,7 @@ create table if not exists settings (
   max_split_shifts_week   int     not null default 6,
   min_shift_hours         numeric not null default 3,
   max_staff_per_service   int     not null default 4,
-  retention_days          int     not null default 31,
+  retention_days          int     not null default 365,
   updated_at              timestamptz not null default now(),
   constraint settings_singleton check (id = 1)
 );
@@ -41,6 +41,8 @@ create table if not exists employees (
   hours_balance      numeric not null default 0,
   is_active          boolean not null default true,
   sort_order         int     not null default 0,
+  contract_start     date,
+  contract_end       date,
   created_at         timestamptz not null default now()
 );
 
@@ -113,7 +115,7 @@ create table if not exists role_needs (
 );
 
 -- ---------------------------------------------------------------------------
--- Plannings hebdomadaires (conserves 31 jours - voir purge plus bas)
+-- Plannings hebdomadaires (conserves au moins 1 an - voir purge plus bas)
 -- ---------------------------------------------------------------------------
 create table if not exists schedules (
   id           uuid primary key default gen_random_uuid(),
@@ -282,7 +284,7 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- Purge des plannings de plus de 31 jours (appelee par l'application)
 -- ---------------------------------------------------------------------------
-create or replace function purge_old_schedules(days int default 31)
+create or replace function purge_old_schedules(days int default 365)
 returns int
 language plpgsql
 as $$
@@ -419,11 +421,13 @@ end $$;
 
 create table if not exists login_attempts (
   id          uuid primary key default gen_random_uuid(),
-  employee_id uuid not null references employees (id) on delete cascade,
+  employee_id uuid references employees (id) on delete cascade,
+  ip          text,
   failed_at   timestamptz not null default now()
 );
 
 create index if not exists login_attempts_idx on login_attempts (employee_id, failed_at desc);
+create index if not exists login_attempts_ip_idx on login_attempts (ip, failed_at desc);
 
 alter table login_attempts enable row level security;
 
@@ -474,3 +478,14 @@ create unique index if not exists restock_items_todo_idx
 create index if not exists restock_items_status_idx on restock_items (status);
 
 alter table restock_items enable row level security;
+
+-- ---------------------------------------------------------------------------
+-- Migration 010 (bases créées avant elle) : mêmes changements, relançables
+-- ---------------------------------------------------------------------------
+alter table employees add column if not exists contract_start date;
+alter table employees add column if not exists contract_end date;
+alter table login_attempts alter column employee_id drop not null;
+alter table login_attempts add column if not exists ip text;
+create index if not exists login_attempts_ip_idx on login_attempts (ip, failed_at desc);
+update settings set retention_days = greatest(retention_days, 365);
+alter table settings alter column retention_days set default 365;

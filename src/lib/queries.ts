@@ -23,6 +23,13 @@ import { addDays, todayISO } from "./time";
 import { ProductCategory } from "./categories";
 import { Procedure } from "./procedures";
 
+/**
+ * Les plannings servent de décompte du temps de travail : ils doivent rester à
+ * disposition de l'inspection du travail au moins un an (Code du travail,
+ * art. D3171-16). Aucun réglage ne peut descendre en dessous.
+ */
+export const MIN_RETENTION_DAYS = 365;
+
 const DEFAULT_SETTINGS: Settings = {
   id: 1,
   restaurant_name: "Mon restaurant",
@@ -34,7 +41,7 @@ const DEFAULT_SETTINGS: Settings = {
   max_split_shifts_week: 6,
   min_shift_hours: 3,
   max_staff_per_service: 4,
-  retention_days: 31,
+  retention_days: MIN_RETENTION_DAYS,
 };
 
 /**
@@ -165,7 +172,7 @@ export async function listMovements(limit = 60): Promise<StockMovement[]> {
 
 /** Supprime les plannings au-delà de la durée de conservation (31 jours). */
 export async function purgeOldSchedules(retentionDays: number): Promise<void> {
-  const limit = addDays(todayISO(), -Math.max(1, retentionDays));
+  const limit = addDays(todayISO(), -Math.max(MIN_RETENTION_DAYS, retentionDays));
   const { error } = await db().from("schedules").delete().lt("week_start", limit);
   if (error) throw new Error(error.message);
 }

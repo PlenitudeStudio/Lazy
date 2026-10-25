@@ -49,10 +49,26 @@ async function checkTable(
  * « Application error ». Aucune donnée métier n'y est exposée.
  */
 export default async function DiagnosticPage() {
+  // réservé au gérant : la page décrit la configuration et la base. Tant que
+  // l'application n'est pas configurée, la page de connexion affiche déjà
+  // l'état des variables.
+  if ((await getSession())?.role !== "admin") {
+    return (
+      <main className="mx-auto max-w-lg space-y-4 p-6">
+        <h1 className="text-2xl font-bold">Diagnostic</h1>
+        <p className="card text-sm text-slate-600">
+          Cette page est réservée au gérant.{" "}
+          <Link href="/connexion" className="font-bold text-brand-600">
+            Se connecter
+          </Link>
+        </p>
+      </main>
+    );
+  }
+
   const env = envStatus();
   const configured = isConfigured();
-  // les volumes de données ne sont détaillés qu'à l'administrateur connecté
-  const detailed = (await getSession())?.role === "admin";
+  const detailed = true;
   const checks = configured
     ? await Promise.all(TABLES.map((entry) => checkTable(entry, detailed)))
     : [];

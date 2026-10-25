@@ -194,6 +194,27 @@ describe("generateSchedule", () => {
     expect(shifts.filter((s) => s.employee_id === "1" && [1, 2].includes(isoWeekday(s.day)))).toHaveLength(0);
   });
 
+  it("ne place personne hors de ses dates de contrat", () => {
+    // Alice termine le mercredi 16, Elena commence le vendredi 18
+    const team = TEAM.map((e) =>
+      e.id === "1"
+        ? { ...e, contract_end: "2026-09-16" }
+        : e.id === "5"
+          ? { ...e, contract_start: "2026-09-18" }
+          : e,
+    );
+    const shifts = run({ employees: team }).shifts;
+    expect(shifts.filter((s) => s.employee_id === "1" && s.day > "2026-09-16")).toHaveLength(0);
+    expect(shifts.filter((s) => s.employee_id === "5" && s.day < "2026-09-18")).toHaveLength(0);
+  });
+
+  it("ignore un salarié dont le contrat est terminé avant la semaine", () => {
+    const team = TEAM.map((e) => (e.id === "4" ? { ...e, contract_end: "2026-09-13" } : e));
+    const result = run({ employees: team });
+    expect(result.shifts.some((s) => s.employee_id === "4")).toBe(false);
+    expect(result.totals.some((t) => t.employee_id === "4")).toBe(false);
+  });
+
   it("ignore les repos fixes quand la case n'est pas cochée", () => {
     const team = TEAM.map((e) =>
       e.id === "1" ? { ...e, fixed_rest_days: [1, 2], respect_fixed_rest: false } : e,

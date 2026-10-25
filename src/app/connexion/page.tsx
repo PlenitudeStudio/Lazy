@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
+import { getSession, sessionSecret } from "@/lib/auth";
+import { canAccess } from "@/lib/contract";
+import { todayISO } from "@/lib/time";
 import { envStatus, isConfigured } from "@/lib/db";
 import { listEmployees } from "@/lib/queries";
 import { loginAdmin, loginEmployee } from "@/actions/auth";
@@ -10,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function LoginPage() {
   if (await getSession()) redirect("/planning");
 
-  if (!isConfigured()) {
+  if (!isConfigured() || !sessionSecret()) {
     const status = envStatus();
     return (
       <main className="mx-auto max-w-lg p-6">
@@ -51,7 +53,11 @@ export default async function LoginPage() {
   let employees: { id: string; first_name: string }[] = [];
   let dbError: string | null = null;
   try {
-    employees = (await listEmployees(true)).map((e) => ({ id: e.id, first_name: e.first_name }));
+    // contrat terminé : le prénom disparaît de la liste
+    const today = todayISO();
+    employees = (await listEmployees(true))
+      .filter((e) => canAccess(e, today))
+      .map((e) => ({ id: e.id, first_name: e.first_name }));
   } catch (error) {
     dbError = (error as Error).message;
   }

@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/auth";
+import { canAccess } from "@/lib/contract";
 import {
   listAvailabilities,
   listAvailabilitiesFor,
@@ -127,7 +128,9 @@ export default async function AvailabilityPage({
               Salarié
             </label>
             <select id="salarie" name="salarie" className="field" defaultValue={employeeId}>
-              {employees.map((employee) => (
+              {employees
+                .filter((employee) => canAccess(employee, todayISO()) || employee.id === employeeId)
+                .map((employee) => (
                 <option key={employee.id} value={employee.id}>
                   {employee.first_name}
                 </option>

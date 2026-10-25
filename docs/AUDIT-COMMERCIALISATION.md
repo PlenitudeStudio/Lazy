@@ -43,13 +43,17 @@ Aujourd'hui `ADMIN_PASSWORD`, la table `settings` et les postes (`salle` / `plan
 
 ### 2. Comptes et authentification
 
+- [x] Limite d'essais sur le mot de passe gérant : 5 erreurs par adresse IP (20 au total)
+      bloquent 15 minutes (migration 010).
 - [ ] **Mot de passe admin unique et partagé**, sans limite d'essais (`loginAdmin` dans
       `src/actions/auth.ts`) → comptes nominatifs (email + mot de passe robuste ou passkey),
       double authentification pour les gérants, réinitialisation par email.
-- [ ] **Secret de session de repli** : sans `SESSION_SECRET`, `src/lib/auth.ts` utilise
+- [x] **Secret de session de repli** : sans `SESSION_SECRET`, `src/lib/auth.ts` utilise
       `ADMIN_PASSWORD` puis la valeur fixe `"omax-dev-secret"` → un oubli de configuration
       permet de fabriquer un cookie admin. En production, refuser de démarrer sans secret.
-- [ ] **Sessions de 30 jours non révocables** : un salarié désactivé ou supprimé garde
+- [ ] **Sessions de 30 jours non révocables** — *en partie fait : le compte est revérifié à
+      chaque page (désactivé ou contrat terminé = déconnecté) et changer le mot de passe gérant
+      déconnecte les sessions gérant ; reste à stocker les sessions en base.* : un salarié désactivé ou supprimé garde
       l'accès jusqu'à 30 jours (`is_active` n'est pas revérifié dans `getSession`) ; la
       déconnexion efface le cookie mais un cookie volé reste valable → sessions stockées en
       base, plus courtes, révocables.
@@ -68,7 +72,10 @@ Par défaut les plannings sont purgés après 31 jours (minimum réglable : 7 jo
 - Les rappels de salaire se prescrivent par **3 ans** (art. L3245-1) : en cas de litige
   prud'homal, le client n'aurait plus de preuve.
 
-- [ ] Conserver au moins 1 an, idéalement 3 ans en archive.
+- [x] Conserver au moins 1 an (minimum imposé dans le code et par la migration 010).
+- [ ] Idéalement 3 ans en archive.
+- [x] Dates de début et de fin de contrat : au lendemain de la fin, le salarié perd l'accès et
+      disparaît des plannings suivants, son historique restant conservé.
 - [ ] À la suppression d'un salarié, anonymiser plutôt qu'effacer (aujourd'hui suppression
       en cascade des horaires).
 
@@ -78,11 +85,13 @@ Par défaut les plannings sont purgés après 31 jours (minimum réglable : 7 jo
 
 ### Sécurité technique
 
-- [ ] Page `/diagnostic` publique : révèle l'état de la configuration et le nom des tables →
+- [x] Page `/diagnostic` publique : révèle l'état de la configuration et le nom des tables →
       la réserver à l'admin.
 - [ ] Ajouter une politique de sécurité du contenu (CSP avec nonces) et HSTS.
-- [ ] `npm audit` : 4 vulnérabilités (3 élevées, dont `sharp`) → `npm audit fix`, puis
-      Dependabot ou Renovate.
+- [x] `npm audit` : 4 vulnérabilités (3 élevées, dont `sharp`) → `npm audit fix`.
+      Reste une faille dans le `postcss` embarqué par Next.js (sert seulement à compiler nos
+      propres styles à la publication) : elle demande de passer à Next.js 16.
+- [ ] Dependabot ou Renovate, et passage à Next.js 16.
 - [ ] Intégration continue (GitHub Actions) : typecheck, lint, tests et audit à chaque push.
 - [ ] Validation des formulaires par schéma (ex. Zod) au lieu de la lecture manuelle.
 - [ ] Migrations versionnées et appliquées automatiquement (CLI Supabase) au lieu du
@@ -159,12 +168,12 @@ Le générateur de planning ne vérifie pas :
 ## Ordre conseillé
 
 1. **Corrections rapides** (sans impact pour les utilisateurs actuels) :
-   - [ ] secret de session obligatoire en production ;
-   - [ ] limite d'essais sur le mot de passe admin ;
-   - [ ] `/diagnostic` réservé à l'admin ;
-   - [ ] vérification de `is_active` à chaque requête ;
-   - [ ] `npm audit fix` ;
-   - [ ] conservation des plannings ≥ 1 an.
+   - [x] secret de session obligatoire en production ;
+   - [x] limite d'essais sur le mot de passe admin ;
+   - [x] `/diagnostic` réservé à l'admin ;
+   - [x] vérification du compte (actif, contrat en cours) à chaque requête ;
+   - [x] `npm audit fix` ;
+   - [x] conservation des plannings ≥ 1 an.
 2. **Multi-établissements** isolés par RLS, comptes nominatifs, sessions révocables.
 3. **Cadre RGPD et contractuel**, sauvegardes, supervision, intégration continue.
 4. **Alertes droit du travail** et relevé des heures réalisées.
